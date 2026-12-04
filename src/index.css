@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* VOICE everyday study desk: calm, exact, encouraging
+   IDEA an exam answer sheet and a marked-up study notebook (red pen, highlighter)
+   PICTURE the live working area: band dial + score line on the dashboard, the passage/editor/timer in practice
+   COLOUR white paper, black ink, examiner red accent, highlighter yellow for vocabulary, green for correct
+   TYPE Sofia Sans Condensed 800 display + Instrument Sans text
+   LAYOUT sticky top bar, left rail of modules on laptop; horizontal module strip on phone, content stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121214);--ink:light-dark(#141414,#ececec);--card:light-dark(#ffffff,#1b1b1e);
+--soft:light-dark(#f4f4f2,#222226);--line:light-dark(#dedcd6,#34343a);--mute:light-dark(#5d5b57,#a3a3a8);
+--accent:light-dark(#d7261e,#ff5a4e);--accentsoft:light-dark(#fde8e6,#3a1a18);--hl:light-dark(#fff0a0,#4a4316);
+--ok:light-dark(#11804a,#4fd08c);--oksoft:light-dark(#e3f5ea,#12301f);--bad:light-dark(#c0261d,#ff7a70);
+/* Writing Task 1 grafik serileri (sabit sıra; dataviz referans paleti) */
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#6a4ce2,#9887ef)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em;line-height:1.05}
+input,textarea,select,button{font:inherit;color:inherit}
+input,textarea,select{font-size:16px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+.passage p{margin:0 0 .9em}
+.passage ::selection{background:var(--hl)}
+.prose-study p{margin:.4em 0}
+.prose-study table{border-collapse:collapse;width:100%;font-size:14px}
+.prose-study th,.prose-study td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.flip{perspective:1200px}
+.flip-in{transition:transform .5s;transform-style:preserve-3d;position:relative}
+.flip-in.on{transform:rotateY(180deg)}
+.face{backface-visibility:hidden;-webkit-backface-visibility:hidden;position:absolute;inset:0}
+.face.back{transform:rotateY(180deg)}
+@media (prefers-reduced-motion:reduce){.flip-in{transition:none}}
+.rec-dot{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.rec-dot{animation:none}}
+.serif{font-family:Georgia,"Times New Roman",serif}
+
+/* Writing sınav ekranı */
+.exam-split{display:grid;grid-template-columns:var(--left,50%) 10px minmax(0,1fr)}
+@media (max-width:900px){.exam-split{display:block}}

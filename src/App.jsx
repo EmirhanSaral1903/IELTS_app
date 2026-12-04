@@ -1,0 +1,130 @@
+/* App.jsx — IELTS Hazırlık Masası */
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { STORE_KEY, makeInitial, migrate, loadData, Ic, Btn } from './lib/core.jsx';
+import { Dashboard } from './components/Dashboard.jsx';
+import { Roadmap } from './components/Roadmap.jsx';
+import { ReadingLab } from './components/ReadingLab.jsx';
+import { WritingLab } from './components/writing/WritingLab.jsx';
+import { VocabPage } from './components/VocabBook.jsx';
+import { ImportHub } from './components/ImportHub.jsx';
+import { ExportModal, ImportModal, mergeData } from './components/Backup.jsx';
+import GrammarHub from './components/grammar/GrammarHub.jsx';
+/* =========================================================
+   UYGULAMA KABUĞU
+   ========================================================= */
+export const NAV = [
+  { id: 'dashboard', name: 'Dashboard', icon: 'LayoutDashboard' },
+  { id: 'roadmap', name: 'Yol Haritası', icon: 'Map' },
+  { id: 'grammar', name: 'CEFR Grammar', icon: 'Languages' },
+  { id: 'reading', name: 'Reading Lab', icon: 'BookOpen' },
+  { id: 'writing', name: 'Writing Sınavı', icon: 'PenLine' },
+  { id: 'vocab', name: 'Kelime Defteri', icon: 'BookMarked' },
+  { id: 'import', name: 'Kaynak / JSON Ekle', icon: 'FileJson' }
+];
+export const WRITING_SUBS = ['exam', 'history', 'notes'];
+
+/* Adres çubuğundaki #hash → ekran
+   #grammar, #grammar-test, #grammar-topic-<id> …   CEFR Grammar alt sayfaları
+   #reading, #reading-<pasajId>                    Reading Lab (isteğe bağlı açılacak pasaj)
+   #writing-exam, #writing-history, #writing-notes Writing alt sayfaları
+   Eski sürüm adresleri (#practice-reading, #practice-writing, #practice-vocab, #study) yeni ekranlara yönlenir. */
+export const readHash = () => {
+  const h = (location.hash || '').replace('#', '');
+  if (h === 'grammar' || h.startsWith('grammar-')) return { view: 'grammar', gsub: h };
+  if (h === 'reading' || h === 'practice-reading') return { view: 'reading' };
+  if (h.startsWith('reading-')) return { view: 'reading', rset: h.slice(8) };
+  if (h === 'writing' || h === 'practice-writing') return { view: 'writing', wsub: 'exam' };
+  if (h.startsWith('writing-') && WRITING_SUBS.includes(h.slice(8))) return { view: 'writing', wsub: h.slice(8) };
+  if (h === 'practice-vocab') return { view: 'vocab' };
+  if (h === 'study') return { view: 'writing', wsub: 'notes' };
+  if (NAV.some(n => n.id === h)) return { view: h };
+  return { view: 'dashboard' };
+};
+
+export default function App() {
+  const [data, setData] = useState(loadData);
+  const [route, setRoute] = useState(readHash);
+  const [modal, setModal] = useState(null);
+  const [toastMsg, setToastMsg] = useState('');
+  const toastT = useRef(null);
+  const toast = (m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(''), 2800); };
+  const update = useCallback((fn) => setData(d => fn(d)), []);
+
+  useEffect(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { } }, [data]);
+  useEffect(() => {
+    const onHash = () => setRoute(readHash());
+    window.addEventListener('hashchange', onHash);
+    /* Aynı tarayıcıda başka sekmede yapılan değişiklikleri al */
+    const onStorage = (e) => { if (e.key === STORE_KEY && e.newValue) { try { setData(migrate({ ...makeInitial(), ...JSON.parse(e.newValue) })); } catch (err) { } } };
+    window.addEventListener('storage', onStorage);
+    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('storage', onStorage); };
+  }, []);
+
+  /* go(view, extra): extra → grammar alt sayfası, açılacak Reading pasajı veya Writing alt sekmesi */
+  const go = (view, extra) => {
+    let next = { view }, h = view;
+    if (view === 'grammar') { next.gsub = extra || 'grammar'; h = next.gsub; }
+    else if (view === 'reading') { if (extra) { next.rset = extra; h = 'reading-' + extra; } }
+    else if (view === 'writing') { next.wsub = WRITING_SUBS.includes(extra) ? extra : 'exam'; h = 'writing-' + next.wsub; }
+    setRoute(next);
+    try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; }
+    window.scrollTo({ top: 0 });
+  };
+  const applyImport = (inc, mode) => {
+    const clean = { ...inc }; delete clean.app; delete clean.exportedAt;
+    setData(d => mode === 'replace' ? migrate({ ...makeInitial(), ...clean, mocks: clean.mocks || [], vocab: clean.vocab || [] }) : migrate(mergeData(d, migrate({ ...makeInitial(), ...clean }))));
+    setModal(null); toast(mode === 'replace' ? 'Yedek yüklendi (tüm veriler değiştirildi)' : 'Yedek mevcut verilerle birleştirildi');
+  };
+  const props = { data, update, toast, go };
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-40 bg-bg border-b border-line">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-[64px] flex items-center gap-3">
+          <button onClick={() => go('dashboard')} className="flex items-center gap-2 min-h-[44px]" aria-label="Dashboard'a git">
+            <span className="w-9 h-9 rounded-lg bg-accent text-white grid place-items-center font-display font-extrabold text-[20px]">9</span>
+            <span className="font-display font-extrabold text-[22px] leading-none hidden sm:block">IELTS Hazırlık Masası</span>
+          </button>
+          <div className="ml-auto flex items-center gap-2">
+            <Btn onClick={() => setModal('export')} className="!px-3"><Ic n="Download" /><span className="hidden sm:inline">JSON Yedekle</span></Btn>
+            <Btn onClick={() => setModal('import')} className="!px-3"><Ic n="Upload" /><span className="hidden sm:inline">JSON Yükle</span></Btn>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
+        <nav aria-label="Modüller" className="lg:sticky lg:top-[64px] lg:self-start lg:py-6 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-line lg:border-0 mb-5 lg:mb-0">
+          <ul className="scroll flex lg:flex-col gap-1 py-2 lg:py-0">
+            {NAV.map(n => (
+              <li key={n.id} className="flex-none">
+                <button onClick={() => go(n.id)} aria-current={route.view === n.id ? 'page' : undefined}
+                  className={`w-full flex items-center gap-3 min-h-[44px] px-3 rounded-lg font-semibold whitespace-nowrap ${route.view === n.id ? 'bg-ink text-bg' : 'hover:bg-soft'}`}>
+                  <Ic n={n.icon} size={19} />{n.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden lg:block mt-6 p-3 rounded-lg bg-soft text-[13px] text-mute leading-snug">
+            Veriler bu tarayıcıda otomatik saklanır. Başka cihaza taşımak veya güvenceye almak için düzenli olarak <b className="text-ink">JSON Yedekle</b>.
+          </div>
+        </nav>
+        <main className="py-2 lg:py-6 pb-16 min-w-0">
+          {route.view === 'dashboard' && <Dashboard {...props} />}
+          {route.view === 'roadmap' && <Roadmap {...props} />}
+          {route.view === 'grammar' && <GrammarHub {...props} gsub={route.gsub || 'grammar'} setGsub={(s) => go('grammar', s)} />}
+          {route.view === 'reading' && <ReadingLab {...props} initialSet={route.rset} />}
+          {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
+          {route.view === 'vocab' && <VocabPage {...props} />}
+          {route.view === 'import' && <ImportHub {...props} />}
+        </main>
+      </div>
+
+      {modal === 'export' && <ExportModal data={data} onClose={() => setModal(null)} toast={toast} />}
+      {modal === 'import' && <ImportModal onClose={() => setModal(null)} onApply={applyImport} />}
+      <div aria-live="polite" className={`fixed left-1/2 -translate-x-1/2 bottom-5 z-[60] transition ${toastMsg ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <div className="bg-ink text-bg rounded-lg px-4 py-3 shadow-lg text-[15px] max-w-[90vw]">{toastMsg}</div>
+      </div>
+    </div>
+  );
+}
+
