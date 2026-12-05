@@ -13,6 +13,7 @@
     "validate:content": "node scripts/validate-content.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "0.263.1",
     "pdfjs-dist": "4.10.38",
     "react": "18.3.1",

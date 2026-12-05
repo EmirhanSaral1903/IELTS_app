@@ -21,6 +21,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 - [Proje yapısı](#proje-yapısı)
 - [İçerik ekleme](#içerik-ekleme)
 - [Vercel'e yayınlama](#vercele-yayınlama)
+- [Bulut senkronizasyonu (Supabase)](#bulut-senkronizasyonu-supabase)
 
 ---
 
@@ -36,6 +37,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme, durum takibi ve flashcard. |
 | 📚 **PDF kitaplığı** | Kendi kitaplarını yükle, uygulamada oku, metin çıkar, not/test/kelime oluştur. |
 | 💾 **Yedekleme** | Tüm veriyi tek JSON dosyası olarak dışa/içe aktar. |
+| ☁️ **Bulut hesabı** *(isteğe bağlı)* | E-postayla şifresiz giriş; ilerleme Supabase'e kaydedilir ve telefon/bilgisayar arasında eşitlenir. |
 
 ## İçerik özeti
 
@@ -123,6 +125,7 @@ Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin ve
 Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** istenir ve haftalık **JSON yedeği** hatırlatılır. Tarayıcı geçmişini temizlemek veya gizli sekme kullanmak veriyi siler; iPhone/iPad'de Safari uzun süre açılmayan sitelerin verisini silebilir.
 
 - **localStorage** (`ielts-desk-v1`): ilerleme, sınavlar, kelimeler, notlar, eklenen içerik.
+- **Supabase** *(yalnızca giriş yapılırsa)*: aynı veri `user_data` tablosunda, kullanıcı başına tek satır. Row Level Security ile herkes yalnızca kendi satırını görür. PDF dosyaları buluta gönderilmez.
 - **IndexedDB** (`ielts-desk-files` → `pdfs`): yüklenen PDF dosyaları.
 
 <details>
@@ -260,3 +263,38 @@ Grafik kurucuları: `line`, `bar`, `pie`, `table`, `proc`. Doğrulayıcı seri u
 3. **Deploy**'a bas. Sonraki her `git push` otomatik yeniden yayınlanır.
 
 `vercel.json` içindeki `rewrites` kuralı tüm yolları `index.html`'e yönlendirir; doğrudan açılan bağlantılar 404 vermez.
+
+## Bulut senkronizasyonu (Supabase)
+
+İsteğe bağlıdır. Anahtarlar tanımlı değilse uygulama yalnızca tarayıcıda çalışır ve giriş düğmeleri görünmez. Tanımlıysa kullanıcılar e-postayla (şifresiz) giriş yapar; veri her değişiklikten birkaç saniye sonra buluta yazılır, internet yoksa bağlantı gelince gönderilir.
+
+### 1. Supabase projesi
+1. [supabase.com](https://supabase.com) → **Start your project** → GitHub ile giriş → **New project** (Free plan). Bölge olarak **Frankfurt (eu-central-1)** önerilir. Veritabanı şifresini bir yere kaydet.
+2. Proje açılınca **SQL Editor → New query**: [`supabase/schema.sql`](supabase/schema.sql) dosyasının tamamını yapıştır → **Run**. (`user_data` tablosu, RLS kuralları ve `updated_at` tetikleyicisi oluşur.)
+
+### 2. Giriş ayarları
+1. **Authentication → URL Configuration**
+   - **Site URL:** Vercel adresin, ör. `https://ielts-masasi.vercel.app`
+   - **Redirect URLs:** `https://ielts-masasi.vercel.app/**` ve yerel geliştirme için `http://localhost:5173/**`
+2. Giriş e-postası Supabase'in varsayılan şablonuyla gider: kullanıcı bağlantıya **girişi istediği cihazda ve tarayıcıda** tıklamalıdır. Şablonu düzenlemek (ör. 6 haneli kod `{{ .Token }}` eklemek) için önce **Authentication → Emails → SMTP** ile kendi e-posta servisini bağlaman gerekir; uygulama kodla girişi de destekler.
+3. Ücretsiz planda Supabase'in kendi e-posta servisi saatte birkaç e-postayla sınırlıdır; birkaç kişilik kullanım için yeterlidir. Daha fazlası için **Authentication → SMTP** ile kendi e-posta servisini bağlayabilirsin.
+
+### 3. Anahtarları ekle
+**Project Settings → API** sayfasından iki değeri al:
+
+| Değişken | Değer |
+|---|---|
+| `VITE_SUPABASE_URL` | Project URL (`https://xxxx.supabase.co`) |
+| `VITE_SUPABASE_ANON_KEY` | `anon` / `public` anahtar (gizli değildir; erişimi RLS korur) |
+
+- **Vercel:** Project → **Settings → Environment Variables** → iki değişkeni ekle → **Deployments → … → Redeploy**.
+- **Yerel:** `.env.example` dosyasını `.env.local` olarak kopyala ve değerleri yaz, `npm run dev`'i yeniden başlat.
+
+> `service_role` anahtarını **asla** buraya koyma; o anahtar RLS'yi atlar.
+
+### Eşitleme nasıl çalışır?
+- İlk girişte: hesapta veri yoksa bu cihazdaki ilerleme yüklenir; varsa ve bu cihaz boşsa buluttaki alınır; ikisinde de iş varsa birleştirilir.
+- Başka cihazda değişiklik olduysa sekmeye dönünce (en fazla 30 sn'de bir) bulut kontrol edilir ve alınır.
+- İki cihazda aynı anda çevrimdışı değişiklik yapılırsa ikisi birleştirilir (eklenen kayıtlar korunur).
+- Cihaz daha önce başka bir hesaba bağlıysa veriler karıştırılmaz; giriş yapılan hesabın verisi alınır.
+- Çıkış yaparken "bu cihazdaki veriyi de sil" seçeneği ortak bilgisayarlar içindir.

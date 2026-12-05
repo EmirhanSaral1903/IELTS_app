@@ -10,6 +10,7 @@ import { ImportHub } from './components/ImportHub.jsx';
 import { ExportModal, ImportModal, mergeData } from './components/Backup.jsx';
 import GrammarHub from './components/grammar/GrammarHub.jsx';
 import { Onboarding, SettingsPage, BackupReminder } from './components/Profile.jsx';
+import { useCloud, CLOUD_STATUS } from './lib/cloud.js';
 /* =========================================================
    UYGULAMA KABUĞU
    ========================================================= */
@@ -81,6 +82,7 @@ export default function App() {
     setData(d => onboard(mode === 'replace' ? migrate({ ...makeInitial(), ...clean, mocks: clean.mocks || [], vocab: clean.vocab || [] }) : migrate(mergeData(d, migrate({ ...makeInitial(), ...clean })))));
     setModal(null); go('dashboard'); toast(mode === 'replace' ? 'Yedek yüklendi (tüm veriler değiştirildi)' : 'Yedek mevcut verilerle birleştirildi');
   };
+  const cloud = useCloud(data, setData);
   const props = { data, update, toast, go };
   const markBackup = () => update(d => ({ ...d, meta: { ...(d.meta || {}), lastBackupAt: todayStr(), backupSnoozeUntil: null } }));
 
@@ -93,6 +95,12 @@ export default function App() {
             <span className="font-display font-extrabold text-[22px] leading-none hidden sm:block">IELTS Hazırlık Masası</span>
           </button>
           <div className="ml-auto flex items-center gap-2">
+            {cloud.enabled && (
+              <button onClick={() => go('settings')} className="flex items-center gap-1.5 min-h-[44px] px-2 rounded-lg hover:bg-soft text-[13px] font-semibold" title={cloud.user ? `${cloud.user.email} · ${CLOUD_STATUS[cloud.status]?.text}` : 'Giriş yap: ilerlemen buluta kaydedilsin'} aria-label={cloud.user ? `Bulut: ${CLOUD_STATUS[cloud.status]?.text}` : 'Bulut: giriş yapılmadı'}>
+                <Ic n={cloud.user ? (CLOUD_STATUS[cloud.status]?.icon || 'Cloud') : 'CloudOff'} size={18} className={cloud.user && cloud.status === 'synced' ? 'text-ok' : cloud.status === 'error' ? 'text-accent' : 'text-mute'} />
+                <span className="hidden md:inline">{cloud.user ? CLOUD_STATUS[cloud.status]?.text : 'Giriş yap'}</span>
+              </button>
+            )}
             <Btn onClick={() => setModal('export')} className="!px-3"><Ic n="Download" /><span className="hidden sm:inline">JSON Yedekle</span></Btn>
             <Btn onClick={() => setModal('import')} className="!px-3"><Ic n="Upload" /><span className="hidden sm:inline">JSON Yükle</span></Btn>
           </div>
@@ -112,11 +120,11 @@ export default function App() {
             ))}
           </ul>
           <div className="hidden lg:block mt-6 p-3 rounded-lg bg-soft text-[13px] text-mute leading-snug">
-            Veriler yalnızca bu tarayıcıda saklanır. Kaybetmemek ve başka cihaza taşımak için haftada bir <b className="text-ink">JSON Yedekle</b>.
+            {cloud.user ? <>İlerlemen <b className="text-ink">{cloud.user.email}</b> hesabında bulutta saklanıyor ve cihazlar arasında eşitleniyor.</> : <>Veriler yalnızca bu tarayıcıda saklanır. Kaybetmemek ve başka cihaza taşımak için haftada bir <b className="text-ink">JSON Yedekle</b>{cloud.enabled ? <> ya da Ayarlar’dan <b className="text-ink">giriş yap</b></> : null}.</>}
           </div>
         </nav>
         <main className="py-2 lg:py-6 pb-16 min-w-0">
-          <BackupReminder data={data} update={update} onBackup={() => setModal('export')} />
+          <BackupReminder data={data} update={update} onBackup={() => setModal('export')} cloud={cloud} />
           {route.view === 'dashboard' && <Dashboard {...props} />}
           {route.view === 'roadmap' && <Roadmap {...props} />}
           {route.view === 'grammar' && <GrammarHub {...props} gsub={route.gsub || 'grammar'} setGsub={(s) => go('grammar', s)} />}
@@ -124,11 +132,11 @@ export default function App() {
           {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
           {route.view === 'vocab' && <VocabPage {...props} />}
           {route.view === 'import' && <ImportHub {...props} isub={route.isub || 'json'} />}
-          {route.view === 'settings' && <SettingsPage {...props} onBackup={() => setModal('export')} onImport={() => setModal('import')} />}
+          {route.view === 'settings' && <SettingsPage {...props} cloud={cloud} onBackup={() => setModal('export')} onImport={() => setModal('import')} />}
         </main>
       </div>
 
-      {!data.profile?.onboarded && modal !== 'import' && <Onboarding data={data} update={update} onImport={() => setModal('import')} />}
+      {!data.profile?.onboarded && modal !== 'import' && <Onboarding data={data} update={update} toast={toast} cloud={cloud} onImport={() => setModal('import')} />}
       {modal === 'export' && <ExportModal data={data} onClose={() => setModal(null)} toast={toast} onSaved={markBackup} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} onApply={applyImport} />}
       <div aria-live="polite" className={`fixed left-1/2 -translate-x-1/2 bottom-5 z-[60] transition ${toastMsg ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
