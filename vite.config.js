@@ -3,5 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  build: { outDir: 'dist', sourcemap: false, chunkSizeWarningLimit: 1500 }
+  /* pdf.js (pdfjs-dist 4) modern JS kullanır; hedef es2022 */
+  optimizeDeps: { esbuildOptions: { target: 'es2022' } },
+  build: { outDir: 'dist', sourcemap: false, target: 'es2022', chunkSizeWarningLimit: 1500 }
 });

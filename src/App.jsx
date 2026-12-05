@@ -19,7 +19,7 @@ export const NAV = [
   { id: 'reading', name: 'Reading Lab', icon: 'BookOpen' },
   { id: 'writing', name: 'Writing Sınavı', icon: 'PenLine' },
   { id: 'vocab', name: 'Kelime Defteri', icon: 'BookMarked' },
-  { id: 'import', name: 'Kaynak / JSON Ekle', icon: 'FileJson' }
+  { id: 'import', name: 'Kaynak Ekle (JSON / PDF)', icon: 'FileJson' }
 ];
 export const WRITING_SUBS = ['exam', 'history', 'notes'];
 
@@ -37,6 +37,7 @@ export const readHash = () => {
   if (h.startsWith('writing-') && WRITING_SUBS.includes(h.slice(8))) return { view: 'writing', wsub: h.slice(8) };
   if (h === 'practice-vocab') return { view: 'vocab' };
   if (h === 'study') return { view: 'writing', wsub: 'notes' };
+  if (h === 'import-pdf') return { view: 'import', isub: 'pdf' };
   if (NAV.some(n => n.id === h)) return { view: h };
   return { view: 'dashboard' };
 };
@@ -65,6 +66,7 @@ export default function App() {
     let next = { view }, h = view;
     if (view === 'grammar') { next.gsub = extra || 'grammar'; h = next.gsub; }
     else if (view === 'reading') { if (extra) { next.rset = extra; h = 'reading-' + extra; } }
+    else if (view === 'import') { next.isub = extra === 'pdf' ? 'pdf' : 'json'; h = extra === 'pdf' ? 'import-pdf' : 'import'; }
     else if (view === 'writing') { next.wsub = WRITING_SUBS.includes(extra) ? extra : 'exam'; h = 'writing-' + next.wsub; }
     setRoute(next);
     try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; }
@@ -115,7 +117,7 @@ export default function App() {
           {route.view === 'reading' && <ReadingLab {...props} initialSet={route.rset} />}
           {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
           {route.view === 'vocab' && <VocabPage {...props} />}
-          {route.view === 'import' && <ImportHub {...props} />}
+          {route.view === 'import' && <ImportHub {...props} isub={route.isub || 'json'} />}
         </main>
       </div>
 

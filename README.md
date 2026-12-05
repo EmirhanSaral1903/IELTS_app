@@ -41,7 +41,16 @@ Sunucu veya veritabanı yok: her kullanıcının verisi **kendi tarayıcısını
     - iki metni birlikte puanlatan, kopyalanabilir AI istemi
   - Sınav geçmişi.
 - **Kelime Defteri**: durumlar (yeni, öğreniliyor, ezberlendi), etiketler (reading, writing, grammar, general), flashcard.
-- **Kaynak / JSON Ekle**: JSON şemasıyla kendi reading setlerini, kelimelerini ve notlarını ekleme. Bir LLM'e içerik ürettirmek için hazır istem de var.
+- **Kaynak Ekle (JSON / PDF)**:
+  - **JSON ekle**: şemaya uygun reading setleri, kelime listeleri ve notlar. Bir LLM'e içerik ürettirmek için hazır istem de var.
+  - **PDF kitaplığım**:
+    - PDF kitapları sürükle-bırak ile yükle; birden fazla dosya seçilebilir.
+    - Uygulama içinde oku: sayfa çevirme, yakınlaştırma, ← → tuşları. Kaldığın sayfa hatırlanır.
+    - Sayfa veya sayfa aralığından metin çıkar (en fazla 40 sayfa). Metin düzenlenebilir.
+    - Çıkarılan metni Reading/Writing/Grammar notu olarak kaydet.
+    - Metinden IELTS reading testi oluştur: hazır istemi bir yapay zekâya ver, dönen JSON'u yapıştır. Test Reading Lab'e eklenir.
+    - Metinde bir kelimeyi seçip kelime defterine ekle. Geçtiği cümle örnek olarak gelir.
+    - Taranmış (resim) PDF'ler okunabilir ama metinleri çıkarılamaz.
 - **Yedekleme**: üst bardan JSON dışa ve içe aktarma (birleştirme veya üzerine yazma).
 
 Listening ve Speaking modülleri bu sürümde kaldırıldı. Eski verilerdeki ilgili kayıtlar ilk açılışta otomatik temizlenir (`migrate`).
@@ -78,6 +87,7 @@ src/
     core.jsx               Ortak UI, localStorage yükleme/kaydetme, veri göçü (migrate)
     grammar.js             Konu + zengin katman birleşimi, soru dizini, istatistikler
     roadmap.js             Yol haritası görevlerinin otomatik değerlendirmesi
+    pdf.js                 PDF kitaplığı: IndexedDB, pdf.js yükleme, metin çıkarma
     icons.js               Kullanılan lucide ikonları (üretilmiş dosya)
   data/
     roadmap.js             10 aşamalı görev planı
@@ -89,7 +99,7 @@ src/
     grammar/rich/a1.js … c2.js  Zengin anlatım katmanı (konu id'sine göre)
   components/
     Dashboard.jsx  Roadmap.jsx  ReadingLab.jsx  VocabBook.jsx
-    StudyNotes.jsx  ImportHub.jsx  Backup.jsx
+    StudyNotes.jsx  ImportHub.jsx  PdfLibrary.jsx  Backup.jsx
     grammar/  GrammarHub.jsx  GrammarTest.jsx  GrammarStats.jsx
     writing/  WritingLab.jsx  TaskCharts.jsx
 legacy/                    Eski tek dosyalık sürüm (derlemeye dahil değil)
@@ -107,7 +117,9 @@ legacy/                    Eski tek dosyalık sürüm (derlemeye dahil değil)
 | `writingWip` | Devam eden sınav (sayfa yenilenince kaldığı yerden sürer) |
 | `practiceLog` | Reading denemeleri (son 100) |
 | `mocks` | Reading/Writing deneme skorları |
-| `vocab`, `custom` | Kelime defteri ve içe aktarılan içerik |
+| `vocab`, `custom` | Kelime defteri ve içe aktarılan içerik. PDF'ten gelenlerde `source` alanı kitabı ve sayfaları gösterir |
+
+**PDF dosyaları** localStorage'a sığmadığı için tarayıcının **IndexedDB** alanında tutulur: veritabanı `ielts-desk-files`, depo `pdfs`. JSON yedeği PDF'lerin kendisini içermez; başka cihazda PDF'i yeniden yüklemek gerekir. PDF'lerden oluşturulan notlar, testler ve kelimeler yedeğe dahildir.
 
 Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin verisini göremez. Başka cihaza geçerken **Dışa aktar / İçe aktar** kullanın.
 
@@ -175,4 +187,4 @@ Kurallar:
 
 ## İçe aktarılabilir içerik (JSON)
 
-**Kaynak / JSON Ekle** sekmesi şu türleri kabul eder: `reading`, `vocabulary`, `study_note`. Not bölümleri `writing`, `reading` ve `grammar` olabilir. Ayrıntılı şema ve örnek uygulamanın içinde gösterilir ve kopyalanabilir.
+**Kaynak Ekle → JSON ekle** sekmesi şu türleri kabul eder: `reading`, `vocabulary`, `study_note`. Not bölümleri `writing`, `reading` ve `grammar` olabilir. Ayrıntılı şema ve örnek uygulamanın içinde gösterilir ve kopyalanabilir.

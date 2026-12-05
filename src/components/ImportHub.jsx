@@ -4,6 +4,8 @@ import { BUILTIN_READING, SCHEMA_DOC, SCHEMA_EXAMPLE, LLM_PROMPT } from '../data
 import { GRADED_READING } from '../data/reading-graded.js';
 import { todayStr, uid, Ic, Btn, Card, H2, Pill, Empty, copyText } from '../lib/core.jsx';
 import { TAGS } from './VocabBook.jsx';
+import { SubTabs } from './StudyNotes.jsx';
+import { PdfLibrary } from './PdfLibrary.jsx';
 
 /* =========================================================
    KAYNAK / TEST EKLE (JSON içe aktarma)
@@ -36,38 +38,46 @@ export const validateItem = (o) => {
   return e;
 };
 
-export const ImportHub = ({ data, update, toast }) => {
+/* Doğrulanmış öğeleri uygulama verisine ekler (aynı id varsa günceller).
+   JSON sekmesi ve PDF kitaplığı ortak kullanır. */
+export const mergeItems = (d, ok) => {
+  let custom = d.custom.filter(c => !ok.some(o => o.id === c.id));
+  let vocab = d.vocab;
+  ok.forEach(o => {
+    if (o.type === 'vocabulary') {
+      vocab = vocab.filter(v => v.setId !== o.id);
+      const fresh = o.items.filter(it => !vocab.some(v => v.w.toLowerCase() === String(it.w).toLowerCase()))
+        .map(it => ({ id: uid(), w: String(it.w), def: String(it.def || ''), ex: String(it.ex || ''), tag: TAGS.includes(it.tag) ? it.tag : 'general', st: 'new', added: todayStr(), setId: o.id }));
+      vocab = [...fresh, ...vocab];
+      custom.push({ type: 'vocabulary', id: o.id, title: o.title, count: o.items.length, added: todayStr() });
+    } else custom.push({ ...o, added: todayStr() });
+  });
+  return { ...d, custom, vocab };
+};
+
+export const BUILTIN_IDS = new Set([...BUILTIN_READING, ...GRADED_READING].map(x => x.id));
+
+/* JSON metnini çözümler ve her öğeyi doğrular */
+export const parseItems = (raw) => {
+  try {
+    const cleaned = String(raw).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    const j = JSON.parse(cleaned);
+    const arr = Array.isArray(j) ? j : [j];
+    return { items: arr.map(o => ({ o, errors: [...validateItem(o), ...(o && BUILTIN_IDS.has(o.id) ? ['Bu "id" hazır içerikte kullanılıyor; farklı bir id seç'] : [])] })) };
+  } catch (err) { return { parseError: 'Geçersiz JSON: ' + err.message }; }
+};
+
+const JsonImport = ({ data, update, toast }) => {
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
-  const builtinIds = new Set([...BUILTIN_READING, ...GRADED_READING].map(x => x.id));
-
-  const parse = (raw) => {
-    try {
-      const j = JSON.parse(raw);
-      const arr = Array.isArray(j) ? j : [j];
-      return { items: arr.map(o => ({ o, errors: [...validateItem(o), ...(o && builtinIds.has(o.id) ? ['Bu "id" hazır içerikte kullanılıyor; farklı bir id seç'] : [])] })) };
-    } catch (err) { return { parseError: 'Geçersiz JSON: ' + err.message }; }
-  };
+  const parse = parseItems;
   const validate = () => setResult(parse(text));
   const onFile = (e) => { const f = e.target.files?.[0]; if (!f) return; f.text().then(t => { setText(t); setResult(parse(t)); }); e.target.value = ''; };
   const importValid = () => {
     if (!result?.items) return;
     const ok = result.items.filter(x => !x.errors.length).map(x => x.o);
     if (!ok.length) { toast('Eklenecek geçerli öğe yok'); return; }
-    update(d => {
-      let custom = d.custom.filter(c => !ok.some(o => o.id === c.id));
-      let vocab = d.vocab;
-      ok.forEach(o => {
-        if (o.type === 'vocabulary') {
-          vocab = vocab.filter(v => v.setId !== o.id);
-          const fresh = o.items.filter(it => !vocab.some(v => v.w.toLowerCase() === String(it.w).toLowerCase()))
-            .map(it => ({ id: uid(), w: String(it.w), def: String(it.def || ''), ex: String(it.ex || ''), tag: TAGS.includes(it.tag) ? it.tag : 'general', st: 'new', added: todayStr(), setId: o.id }));
-          vocab = [...fresh, ...vocab];
-          custom.push({ type: 'vocabulary', id: o.id, title: o.title, count: o.items.length, added: todayStr() });
-        } else custom.push({ ...o, added: todayStr() });
-      });
-      return { ...d, custom, vocab };
-    });
+    update(d => mergeItems(d, ok));
     toast(`${ok.length} öğe eklendi`); setText(''); setResult(null);
   };
   const remove = (c) => update(d => ({ ...d, custom: d.custom.filter(x => x.id !== c.id), vocab: c.type === 'vocabulary' ? d.vocab.filter(v => v.setId !== c.id) : d.vocab }));
@@ -76,7 +86,6 @@ export const ImportHub = ({ data, update, toast }) => {
 
   return (
     <div className="space-y-5">
-      <div><H2>Kaynak / JSON Ekle</H2><p className="text-mute">Şemaya uygun JSON yapıştır; içerik ilgili bölüme otomatik eklenir ve tarayıcında saklanır.</p></div>
       <div className="grid xl:grid-cols-2 gap-5 items-start">
         <Card className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -127,7 +136,7 @@ export const ImportHub = ({ data, update, toast }) => {
               <li key={c.id} className="flex items-center gap-3 py-2.5">
                 <Ic n={typeInfo[c.type]?.[0] || 'File'} className="text-mute shrink-0" />
                 <div className="flex-1 min-w-0"><div className="font-semibold truncate">{c.title}</div>
-                  <div className="text-[13px] text-mute">{typeInfo[c.type]?.[1]} · {c.type === 'vocabulary' ? `${c.count} kelime` : c.questions ? `${c.questions.length} soru` : 'not'} · {c.id}</div></div>
+                  <div className="text-[13px] text-mute">{typeInfo[c.type]?.[1]} · {c.type === 'vocabulary' ? `${c.count} kelime` : c.questions ? `${c.questions.length} soru` : 'not'}{c.source?.book ? ` · PDF: ${c.source.book}` : ''} · {c.id}</div></div>
                 <button aria-label="İçeriği sil" onClick={() => remove(c)} className="p-2 text-mute hover:text-bad"><Ic n="Trash2" size={17} /></button>
               </li>
             ))}
@@ -147,3 +156,19 @@ export const ImportHub = ({ data, update, toast }) => {
   );
 };
 
+/* ---------------- Sayfa: JSON ve PDF sekmeleri ---------------- */
+const IMPORT_TABS = [
+  { id: 'json', name: 'JSON ekle', icon: 'FileJson' },
+  { id: 'pdf', name: 'PDF kitaplığım', icon: 'Library' }
+];
+
+export const ImportHub = ({ data, update, toast, go, isub = 'json' }) => (
+  <div className="space-y-5">
+    <div>
+      <H2>Kaynak Ekle</H2>
+      <p className="text-mute">JSON ile hazır test, kelime ve not ekle ya da kendi PDF kitaplarını yükleyip içinden metin, test ve kelime çıkar. Her şey yalnızca bu tarayıcıda saklanır.</p>
+    </div>
+    <SubTabs tabs={IMPORT_TABS} value={isub} onChange={(id) => go('import', id)} />
+    {isub === 'pdf' ? <PdfLibrary data={data} update={update} toast={toast} go={go} /> : <JsonImport data={data} update={update} toast={toast} />}
+  </div>
+);
