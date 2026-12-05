@@ -1,118 +1,122 @@
-# IELTS Hazırlık Masası
+# 📘 IELTS Hazırlık Masası
 
-Vite + React + Tailwind CSS ile yazılmış, tamamen tarayıcıda çalışan IELTS Academic hazırlık platformu. Odak alanları **Grammar, Reading ve Writing**.
-Sunucu veya veritabanı yok: her kullanıcının verisi **kendi tarayıcısının localStorage** alanında tutulur.
+**A1'den Band 8+'ya kadar, tamamen tarayıcıda çalışan IELTS Academic hazırlık platformu.**
+Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok: tüm ilerlemen kendi tarayıcında saklanır.
+
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![pdf.js](https://img.shields.io/badge/pdf.js-4-E44D26)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
+
+---
+
+## İçindekiler
+
+- [Neler var?](#neler-var)
+- [İçerik özeti](#içerik-özeti)
+- [Hızlı başlangıç](#hızlı-başlangıç)
+- [Modüller](#modüller)
+- [Verilerin nerede?](#verilerin-nerede)
+- [Proje yapısı](#proje-yapısı)
+- [İçerik ekleme](#içerik-ekleme)
+- [Vercel'e yayınlama](#vercele-yayınlama)
+
+---
+
+## Neler var?
+
+| | |
+|---|---|
+| 🗺️ **Yol haritası** | 10 aşamalı plan (A1 → Band 8+). Görevlerin çoğu senin verinden otomatik tamamlanır. |
+| 📐 **CEFR Grammar** | A1–C2 arası 82 konu: formüller, tablolar, bağlamlı örnekler, karşılaştırmalar, sık hatalar ve test motoru. |
+| 📖 **Reading Lab** | Her seviyede 20 metin. IELTS soru tipleri, zamanlayıcı, açıklamalı cevaplar ve band tahmini. |
+| ✍️ **Writing Sınavı** | Bilgisayar tabanlı IELTS arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Task 1 grafikleri, 4 kriterle öz değerlendirme. |
+| 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme, durum takibi ve flashcard. |
+| 📚 **PDF kitaplığı** | Kendi kitaplarını yükle, uygulamada oku, metin çıkar, not/test/kelime oluştur. |
+| 💾 **Yedekleme** | Tüm veriyi tek JSON dosyası olarak dışa/içe aktar. |
+
+## İçerik özeti
+
+| Seviye | Grammar | Reading metni | Writing Task 1 | Writing Task 2 |
+|:---:|:---:|:---:|:---:|:---:|
+| A1 | ✓ | 20 · ~110 kelime · 6 soru | 10 | 10 |
+| A2 | ✓ | 20 · ~170 kelime · 7 soru | 10 | 10 |
+| B1 | ✓ | 20 · ~250 kelime · 8 soru | 10 | 10 |
+| B2 | ✓ | 20 · ~300 kelime · 10 soru | 10 | 10 |
+| C1 | ✓ | 20 · ~400 kelime · 12 soru | 10 | 10 |
+| C2 | ✓ | 20 · ~480 kelime · 13 soru | 10 | 10 |
+| **Toplam** | **82 konu · 470 soru** | **120 metin** | **60** | **60** |
+
+Tüm reading metinleri, grafik verileri ve sorular bu platform için yazılmış özgün alıştırma içerikleridir.
+
+## Hızlı başlangıç
+
+Gerekli: **Node.js 18+**
+
+```bash
+git clone <bu-reponun-adresi>
+cd ielts_app
+npm install
+npm run dev
+```
+
+Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
+
+| Komut | Ne yapar? |
+|---|---|
+| `npm run dev` | Geliştirme sunucusu (anında yenileme) |
+| `npm run build` | Üretim çıktısı → `dist/` |
+| `npm run preview` | `dist/` klasörünü yerelde sunar |
+| `npm run validate` | Grammar içeriğinin yapısını doğrular |
+| `npm run validate:content` | Reading ve Writing bankalarını doğrular |
+| `npm run icons` | Kullanılan lucide ikonlarından `src/lib/icons.js` üretir |
 
 ## Modüller
 
-- **Dashboard**:
-  - Reading/Writing deneme skorları ve genel band tahmini.
-  - Yol haritasındaki aktif aşama ve sıradaki görevler.
-  - Grammar özeti, Writing sınav sayısı, Reading denemeleri, öğrenilen kelimeler.
-- **Kademeli Görev Yol Haritası** (10 aşama, A1 → Band 8+):
-  - Her aşamanın kendi seviyesi, hedefi ve görevleri (grammar, test, reading, writing, kelime, not) vardır.
-  - Görevlerin çoğu verilerinden otomatik tamamlanır: konu bitirme, test doğruluğu, reading puanı, writing sınavı ve band, kelime sayısı. Diğerleri elle işaretlenir.
-  - Bir aşama bitince sıradaki aşama öne çıkar ve ilerleme çubuğu güncellenir.
-  - Son aşamada tam uzunlukta Academic Reading ve 60 dakikalık Task 1 + Task 2 Writing simülasyonu var.
-- **CEFR Grammar** (A1, A2, B1, B2, C1, C2; 82 konu, 470 soru). Her konuda şunlar bulunur:
-  - Temel mantık ve "ne zaman kullanılır" listesi.
-  - Yapısal formüller: olumlu, olumsuz, soru, edilgen/devrik.
-  - Yapı tabloları.
-  - En az 8 örnek cümle. Bağlama göre etiketlenir (Günlük, Akademik, Writing Task 1, Writing Task 2, IELTS Reading) ve filtrelenebilir.
-  - Benzer yapılarla karşılaştırma tabloları ve kuralları (ör. Present Perfect vs Past Simple, Defining vs Non-defining).
-  - Sınavda sık yapılan hatalar ve doğru halleri.
-  - **Test motoru**: seviye/konu seçimi; 5–30 soru veya tümü; karışık, çözülmemiş ya da yanlış modları; anında kontrol ve açıklamalar.
-  - **İstatistikler**: doğru/yanlış sayıları ve başarı yüzdesi (genel, seviye, konu), zayıf konular, 14 günlük aktivite, son testler, Yanlışlarım listesi.
-- **Reading Lab**:
-  - A1–C2 her seviyede 20 metin (toplam 120). Metin uzunluğu ve soru sayısı seviyeyle artar: A1 ≈110 kelime / 6 soru, C2 ≈500 kelime / 13 soru.
-  - Soru tipleri: TRUE/FALSE/NOT GIVEN, YES/NO/NOT GIVEN, çoktan seçmeli, cümle tamamlama, paragraf eşleştirme.
-  - Seviye çipleri (çözülen/toplam sayısıyla), "Rastgele" düğmesi (önce çözülmemiş metinler) ve en iyi skor işaretleri.
-  - Pasaja göre zamanlayıcı, cevap kontrolü, açıklamalar, kelime defterine ekleme.
-  - Sonuç geçmişi, band hesaplayıcı ve strateji notları.
-- **Writing Sınavı** (bilgisayarda IELTS formatı):
-  - Bölünmüş ekran: solda görev ve grafik, sağda yazı alanı. Ayırıcı sürüklenebilir.
-  - Süre seçenekleri: tek 60 dakika, 20 + 40 bölünmüş, tek başına Task 1 (20 dk) veya Task 2 (40 dk).
-  - Alt gezinmeyle Task 1 ↔ Task 2 arasında tek tıkla geçilir ve iki metin aynı oturumda gönderilir.
-  - Kalan süre uyarıları; süre bitince otomatik teslim.
-  - Sayfa yenilense de sınav kaldığı yerden devam eder.
-  - Her seviyede (A1–C2) 10 Task 1 + 10 Task 2 sorusu (toplam 120). Seviye filtresi ve "Rastgele" seçim (önce yazılmamış sorular).
-  - Task 1 için SVG çizgi, sütun ve pasta grafikleri, tablo ve süreç diyagramı.
-  - Sınav sonrası:
-    - kelime sayıları (min 150/250) ve görev başına harcanan süre
-    - 4 resmi kritere (TA/TR, CC, LR, GRA) göre öz değerlendirme ve band açıklamaları
-    - kontrol listesi ve Writing band hesabı
-    - iki metni birlikte puanlatan, kopyalanabilir AI istemi
-  - Sınav geçmişi.
-- **Kelime Defteri**: durumlar (yeni, öğreniliyor, ezberlendi), etiketler (reading, writing, grammar, general), flashcard.
-- **Kaynak Ekle (JSON / PDF)**:
-  - **JSON ekle**: şemaya uygun reading setleri, kelime listeleri ve notlar. Bir LLM'e içerik ürettirmek için hazır istem de var.
-  - **PDF kitaplığım**:
-    - PDF kitapları sürükle-bırak ile yükle; birden fazla dosya seçilebilir.
-    - Uygulama içinde oku: sayfa çevirme, yakınlaştırma, ← → tuşları. Kaldığın sayfa hatırlanır.
-    - Sayfa veya sayfa aralığından metin çıkar (en fazla 40 sayfa). Metin düzenlenebilir.
-    - Çıkarılan metni Reading/Writing/Grammar notu olarak kaydet.
-    - Metinden IELTS reading testi oluştur: hazır istemi bir yapay zekâya ver, dönen JSON'u yapıştır. Test Reading Lab'e eklenir.
-    - Metinde bir kelimeyi seçip kelime defterine ekle. Geçtiği cümle örnek olarak gelir.
-    - Taranmış (resim) PDF'ler okunabilir ama metinleri çıkarılamaz.
-- **Yedekleme**: üst bardan JSON dışa ve içe aktarma (birleştirme veya üzerine yazma).
+### 🗺️ Dashboard ve Yol Haritası
+- Reading/Writing skorları ve genel band tahmini, aktif aşama ve sıradaki görevler.
+- Her aşamanın seviyesi, hedefi ve görevleri var (grammar, test, reading, writing, kelime, not).
+- Konu bitirme, test doğruluğu, reading puanı, writing bandı ve kelime sayısı gibi görevler **otomatik** işaretlenir.
 
-Listening ve Speaking modülleri bu sürümde kaldırıldı. Eski verilerdeki ilgili kayıtlar ilk açılışta otomatik temizlenir (`migrate`).
+### 📐 CEFR Grammar
+- Her konuda: temel mantık, "ne zaman kullanılır", olumlu/olumsuz/soru formülleri ve yapı tabloları.
+- En az 8 örnek cümle; **Günlük, Akademik, Task 1, Task 2, Reading** bağlamına göre filtrelenebilir.
+- Benzer yapıların karşılaştırması (ör. *Present Perfect vs Past Simple*) ve sınavda sık yapılan hatalar.
+- **Test motoru:** seviye/konu seçimi, 5–30 soru, karışık / çözülmemiş / yanlış modları.
+- **İstatistikler:** başarı yüzdesi, zayıf konular, 14 günlük aktivite, Yanlışlarım listesi.
 
-## Kurulum
+### 📖 Reading Lab
+- Soru tipleri: **TRUE/FALSE/NOT GIVEN**, **YES/NO/NOT GIVEN**, çoktan seçmeli, cümle tamamlama, paragraf eşleştirme.
+- Seviye çipleri (çözülen/toplam), **Rastgele** düğmesi (önce çözülmemiş metinler), en iyi skor işaretleri.
+- Seviyeye uygun süre, cevap kontrolü, her soru için Türkçe açıklama.
+- Metinde kelime seç → kelime defterine, geçtiği cümleyle birlikte eklenir.
+- Sonuç geçmişi, 40 soruya ölçeklenmiş band tahmini ve strateji notları.
 
-Gerekli: Node.js 18 veya üzeri.
+### ✍️ Writing Sınavı
+- **Bölünmüş ekran:** solda soru ve grafik, sağda editör; ayırıcı sürüklenebilir.
+- **Modlar:** tam sınav (60 dk), geçişli (20 + 40 dk), yalnız Task 1 veya yalnız Task 2.
+- **Task 1 görselleri:** çizgi, sütun ve pasta grafikleri, tablo ve süreç diyagramı (SVG, açık/koyu tema).
+- **Seviye filtresi** ve önce yazılmamış soruları getiren **Rastgele** seçim.
+- Gerçek sınavdaki gibi yazım denetimi kapalı; süre bitince otomatik teslim; sayfa yenilense de kaldığın yerden devam.
+- **Sınav sonrası:** kelime sayısı (min 150/250), görev başına süre, 4 resmi kriterle (TA/TR, CC, LR, GRA) öz değerlendirme, kontrol listesi, Writing bandı ve iki metni birlikte puanlatan hazır AI istemi.
 
-```bash
-npm install
-npm run dev       # http://localhost:5173
-npm run build     # üretim çıktısı: dist/
-npm run preview   # dist/ klasörünü yerelde sunar
-npm run validate  # grammar içeriğinin yapısını doğrular
-npm run validate:content  # reading ve writing bankalarını doğrular (seviye başına sayılar, cevaplar, grafik verileri)
-npm run icons     # src/lib/icons.js dosyasını kullanılan ikonlara göre yeniden üretir
-```
+### 📚 Kaynak Ekle (JSON / PDF)
+- **JSON:** şemaya uygun reading setleri, kelime listeleri ve notlar. İçerik ürettirmek için hazır LLM istemi var.
+- **PDF kitaplığı:**
+  - Sürükle-bırak ile yükle; uygulama içinde oku (sayfa çevirme, yakınlaştırma, ← → tuşları, kaldığın sayfa hatırlanır).
+  - Sayfa aralığından metin çıkar (en fazla 40 sayfa), not olarak kaydet veya AI ile IELTS reading testine çevir.
+  - Taranmış (resim) PDF'ler okunabilir ama metinleri çıkarılamaz.
 
-## Proje yapısı
+## Verilerin nerede?
 
-```
-index.html
-vercel.json                Vercel: SPA yönlendirme, önbellek ve güvenlik başlıkları
-package.json
-vite.config.js  tailwind.config.js  postcss.config.js
-public/favicon.svg
-scripts/
-  gen-icons.cjs            Kaynakta geçen lucide ikonlarından src/lib/icons.js üretir
-  validate-grammar.mjs     Her konunun zengin anlatım katmanını kontrol eder
-  validate-content.mjs     Reading/Writing bankaları: 20 metin ve 10+10 soru/seviye, cevap anahtarı, boşluk kelime sınırı, grafik tutarlılığı
-src/
-  main.jsx                 React giriş noktası
-  App.jsx                  Üst bar, gezinme, hash tabanlı yönlendirme, sekmeler arası senkron
-  index.css                Tailwind, tema ve grafik renk değişkenleri
-  lib/
-    core.jsx               Ortak UI, localStorage yükleme/kaydetme, veri göçü (migrate)
-    grammar.js             Konu + zengin katman birleşimi, soru dizini, istatistikler
-    roadmap.js             Yol haritası görevlerinin otomatik değerlendirmesi
-    pdf.js                 PDF kitaplığı: IndexedDB, pdf.js yükleme, metin çıkarma
-    icons.js               Kullanılan lucide ikonları (üretilmiş dosya)
-  data/
-    roadmap.js             10 aşamalı görev planı
-    writing.js             Task 1/Task 2 sorularının birleşimi (seviyeli), süre modları, band tanımları
-    writing-bank.js        Seviyelere göre ek Task 1 grafikleri ve Task 2 soruları
-    reading/               Seviyeli reading bankası: build.js (kısa yazım → şema), a1…c2b.js, index.js (ALL_READING)
-    reading-graded.js      A2–B2 kademeli reading pasajları (eski)
-    practice.js            Academic reading pasajları, band tabloları, JSON şeması, LLM istemi
-    study.js               Writing, Reading ve Grammar strateji notları
-    grammar/a1.js … c2.js  Konular, tablolar, örnekler ve sorular
-    grammar/rich/a1.js … c2.js  Zengin anlatım katmanı (konu id'sine göre)
-  components/
-    Dashboard.jsx  Roadmap.jsx  ReadingLab.jsx  VocabBook.jsx
-    StudyNotes.jsx  ImportHub.jsx  PdfLibrary.jsx  Backup.jsx
-    grammar/  GrammarHub.jsx  GrammarTest.jsx  GrammarStats.jsx
-    writing/  WritingLab.jsx  TaskCharts.jsx
-legacy/                    Eski tek dosyalık sürüm (derlemeye dahil değil)
-```
+Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin verisini göremez.
 
-## Veri modeli (localStorage, anahtar `ielts-desk-v1`)
+- **localStorage** (`ielts-desk-v1`): ilerleme, sınavlar, kelimeler, notlar, eklenen içerik.
+- **IndexedDB** (`ielts-desk-files` → `pdfs`): yüklenen PDF dosyaları.
+
+<details>
+<summary>Veri modeli ayrıntıları</summary>
 
 | Alan | İçerik |
 |---|---|
@@ -121,77 +125,126 @@ legacy/                    Eski tek dosyalık sürüm (derlemeye dahil değil)
 | `grammarStats`, `grammarSessions`, `grammarRecent` | Soru bazında deneme/doğru kayıtları, test oturumları, son cevaplar |
 | `roadmap` | `{ done: { taskId: true }, startedAt }`: elle işaretlenen görevler |
 | `writingExams` | Teslim edilen sınavlar: metinler, kelime sayıları, süreler, kriter puanları, band |
-| `writingWip` | Devam eden sınav (sayfa yenilenince kaldığı yerden sürer) |
+| `writingWip` | Devam eden sınav |
 | `practiceLog` | Reading denemeleri (son 100) |
 | `mocks` | Reading/Writing deneme skorları |
-| `vocab`, `custom` | Kelime defteri ve içe aktarılan içerik. PDF'ten gelenlerde `source` alanı kitabı ve sayfaları gösterir |
+| `vocab`, `custom` | Kelime defteri ve içe aktarılan içerik (PDF'ten gelenlerde `source` alanı) |
 
-**PDF dosyaları** localStorage'a sığmadığı için tarayıcının **IndexedDB** alanında tutulur: veritabanı `ielts-desk-files`, depo `pdfs`. JSON yedeği PDF'lerin kendisini içermez; başka cihazda PDF'i yeniden yüklemek gerekir. PDF'lerden oluşturulan notlar, testler ve kelimeler yedeğe dahildir.
+JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden yüklemek gerekir. PDF'lerden oluşturulan notlar, testler ve kelimeler yedeğe dahildir. Eski sürümlerden kalan Listening/Speaking kayıtları ilk açılışta `migrate` ile temizlenir.
+</details>
 
-Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin verisini göremez. Başka cihaza geçerken **Dışa aktar / İçe aktar** kullanın.
+## Proje yapısı
 
-## GitHub'a yükleme
-
-```bash
-git init
-git add .
-git commit -m "IELTS Hazırlık Masası"
-git branch -M main
-git remote add origin https://github.com/<kullanici-adi>/<repo-adi>.git
-git push -u origin main
+```
+├── index.html
+├── vercel.json                  SPA yönlendirme, önbellek ve güvenlik başlıkları
+├── scripts/
+│   ├── gen-icons.cjs            Kullanılan lucide ikonlarından icons.js üretir
+│   ├── validate-grammar.mjs     Grammar konularını doğrular
+│   └── validate-content.mjs     Reading/Writing bankalarını doğrular
+├── src/
+│   ├── App.jsx                  Üst bar, gezinme, hash tabanlı yönlendirme
+│   ├── lib/                     core.jsx (UI + depolama), grammar.js, roadmap.js, pdf.js, icons.js
+│   ├── data/
+│   │   ├── grammar/             a1.js … c2.js + rich/ (zengin anlatım katmanı)
+│   │   ├── reading/             build.js, a1.js … c2b.js, index.js (ALL_READING)
+│   │   ├── writing.js           Task 1/2 birleşimi, sınav modları, band tanımları
+│   │   ├── writing-bank.js      Seviyeli Task 1 grafikleri ve Task 2 soruları
+│   │   ├── roadmap.js           10 aşamalı görev planı
+│   │   ├── practice.js          Akademik pasajlar, band tabloları, JSON şeması
+│   │   └── study.js             Strateji notları
+│   └── components/
+│       ├── Dashboard, Roadmap, ReadingLab, VocabBook, StudyNotes
+│       ├── ImportHub, PdfLibrary, Backup
+│       ├── grammar/             GrammarHub, GrammarTest, GrammarStats
+│       └── writing/             WritingLab, TaskCharts
+└── legacy/                      Eski tek dosyalık sürüm (derlemeye dahil değil)
 ```
 
-`node_modules/` ve `dist/` klasörleri `.gitignore` ile dışarıda bırakılır.
+## İçerik ekleme
 
-## Vercel'e yayınlama
+<details>
+<summary><b>Reading metni</b> — <code>src/data/reading/*.js</code></summary>
 
-1. vercel.com üzerinden **Add New → Project** ile GitHub reposunu içe aktarın.
-2. Framework otomatik olarak **Vite** algılanır. `vercel.json` içinde de build komutu (`npm run build`) ve çıktı klasörü (`dist`) tanımlıdır.
-3. **Deploy**'a basın. Sonraki her `git push` otomatik olarak yeniden yayınlanır.
+```js
+passage('B1', 'r-b1-benzersiz-id', 'Başlık', `A. Birinci paragraf…
 
-`vercel.json` içindeki `rewrites` kuralı tüm yolları `index.html`'e yönlendirir. Böylece doğrudan açılan bağlantılar 404 vermez.
+B. İkinci paragraf…`, [
+  ['para', 'hangi paragrafta geçiyor?', 'B', 'Açıklama'],
+  ['tf',   'İfade', 'T' | 'F' | 'NG', 'Açıklama'],
+  ['yn',   'Yazarın görüşü', 'Y' | 'N' | 'NG', 'Açıklama'],
+  ['mc',   'Soru?', ['A seçeneği', 'B seçeneği', 'C seçeneği'], 'B', 'Açıklama'],
+  ['gap',  'Cümle ______ .', 'cevap|alternatif', 'Açıklama']
+], { topic: 'Konu' })
+```
 
-## Yeni grammar konusu ekleme
+Grup başlıkları ("Questions 1–4: …") otomatik üretilir. Ekledikten sonra `npm run validate:content` çalıştır.
+</details>
 
-1. `src/data/grammar/<seviye>.js` içindeki `topics` dizisine temel konuyu ekleyin:
+<details>
+<summary><b>Writing sorusu</b> — <code>src/data/writing-bank.js</code></summary>
+
+```js
+t1('B2', 't1-b2-ornek', 'Başlık', 'The bar chart below shows …',
+  bar('Grafik başlığı (%)', '%', 100, 20, ['Kategori 1', 'Kategori 2'], [['2010', [40, 55]], ['2020', [62, 70]]]))
+
+t2('B2', 't2-b2-ornek', OPINION, 'Başlık', 'Soru metni.' + AGREE)
+```
+
+Grafik kurucuları: `line`, `bar`, `pie`, `table`, `proc`. Doğrulayıcı seri uzunluklarını, `yMax` sınırını ve pasta toplamlarını (100) kontrol eder.
+</details>
+
+<details>
+<summary><b>Grammar konusu</b> — <code>src/data/grammar/</code></summary>
+
+1. `src/data/grammar/<seviye>.js` içindeki `topics` dizisine temel konuyu ekle:
 
 ```js
 {
-  id: 'b1-yeni-konu',          // benzersiz olmalı
+  id: 'b1-yeni-konu',
   t: 'Konu başlığı',
   s: 'Kısa özet',
-  u: ['Kullanım maddesi 1', 'Kullanım maddesi 2'],
-  tb: [{ c: 'Tablo başlığı', h: ['Sütun 1', 'Sütun 2'], r: [['a', 'b'], ['c', 'd']] }],
+  u: ['Kullanım 1', 'Kullanım 2'],
+  tb: [{ c: 'Tablo başlığı', h: ['Sütun 1', 'Sütun 2'], r: [['a', 'b']] }],
   ex: ['Example sentence.'],
   m: [['Yanlış cümle', 'Doğru cümle', 'Neden']],
   n: 'İpucu',
   qs: [
-    ['Çoktan seçmeli soru ___ .', ['seçenek A', 'seçenek B', 'seçenek C'], 1, 'Açıklama'],
-    ['Boşluk doldurma ___ .', 'cevap|alternatif cevap', 'Açıklama']
+    ['Çoktan seçmeli ___ .', ['A', 'B', 'C'], 1, 'Açıklama'],
+    ['Boşluk doldurma ___ .', 'cevap|alternatif', 'Açıklama']
   ]
 }
 ```
 
-2. `src/data/grammar/rich/<seviye>.js` içine aynı `id` ile zengin katmanı ekleyin:
+2. `src/data/grammar/rich/<seviye>.js` içine aynı `id` ile zengin katmanı ekle:
 
 ```js
 'b1-yeni-konu': {
-  lg: 'Yapının temel mantığı (paragraf)',
-  wn: ['Ne zaman kullanılır 1', 'Ne zaman kullanılır 2'],
+  lg: 'Temel mantık',
+  wn: ['Ne zaman kullanılır'],
   f: [['Olumlu', 'Özne + fiil …', 'Örnek'], ['Olumsuz', '…', '…'], ['Soru', '…', '…']],
-  x: [['G', 'Günlük örnek'], ['A', 'Akademik örnek'], ['W1', 'Task 1 örneği'], ['W2', 'Task 2 örneği'], ['R', 'Reading örneği'], ['A', '…']],
+  x: [['G', 'Günlük'], ['A', 'Akademik'], ['W1', 'Task 1'], ['W2', 'Task 2'], ['R', 'Reading'], ['A', '…']],
   c: [{ t: 'X vs Y', h: ['', 'X', 'Y'], r: [['Anlam', '…', '…']], k: 'Ayırt etme kuralı' }],
   mx: [['Yanlış', 'Doğru', 'Neden']]
 }
 ```
 
-3. `npm run validate` çalıştırın. Bu komut eksik alanları, sütun sayısı uyuşmazlıklarını ve 6'dan az bağlamlı örneği raporlar.
+3. `npm run validate` çalıştır.
 
-Kurallar:
-- Çoktan seçmeli sorularda üçüncü öğe doğru seçeneğin sıra numarasıdır (0'dan başlar).
-- Boşluk doldurma sorularında kabul edilen cevaplar `|` ile ayrılır.
-- Soru kimlikleri `konuId#sıra` biçimindedir. İstatistiklerin kaymaması için yeni soruları listenin sonuna ekleyin.
+- Çoktan seçmeli sorularda üçüncü öğe doğru seçeneğin sırasıdır (0'dan başlar).
+- Soru kimlikleri `konuId#sıra` biçimindedir; istatistikler kaymasın diye yeni soruları listenin sonuna ekle.
+</details>
 
-## İçe aktarılabilir içerik (JSON)
+<details>
+<summary><b>JSON ile içe aktarma</b></summary>
 
-**Kaynak Ekle → JSON ekle** sekmesi şu türleri kabul eder: `reading`, `vocabulary`, `study_note`. Not bölümleri `writing`, `reading` ve `grammar` olabilir. Ayrıntılı şema ve örnek uygulamanın içinde gösterilir ve kopyalanabilir.
+**Kaynak Ekle → JSON ekle** sekmesi `reading`, `vocabulary` ve `study_note` türlerini kabul eder. Ayrıntılı şema ve örnek uygulamanın içinde gösterilir ve kopyalanabilir.
+</details>
+
+## Vercel'e yayınlama
+
+1. [vercel.com](https://vercel.com) → **Add New → Project** ile bu GitHub reposunu içe aktar.
+2. Framework otomatik olarak **Vite** algılanır (`vercel.json` içinde build komutu ve `dist` çıktı klasörü de tanımlı).
+3. **Deploy**'a bas. Sonraki her `git push` otomatik yeniden yayınlanır.
+
+`vercel.json` içindeki `rewrites` kuralı tüm yolları `index.html`'e yönlendirir; doğrudan açılan bağlantılar 404 vermez.
