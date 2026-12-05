@@ -1,6 +1,7 @@
 /* App.jsx — IELTS Hazırlık Masası */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { STORE_KEY, makeInitial, migrate, loadData, todayStr, Ic, Btn } from './lib/core.jsx';
+import { addActivity } from './lib/srs.js';
 import { Dashboard } from './components/Dashboard.jsx';
 import { Roadmap } from './components/Roadmap.jsx';
 import { ReadingLab } from './components/ReadingLab.jsx';
@@ -30,6 +31,7 @@ export const WRITING_SUBS = ['exam', 'history', 'notes'];
    #grammar, #grammar-test, #grammar-topic-<id> …   CEFR Grammar alt sayfaları
    #reading, #reading-<pasajId>                    Reading Lab (isteğe bağlı açılacak pasaj)
    #writing-exam, #writing-history, #writing-notes Writing alt sayfaları
+   #vocab-review                                   Kelime defteri: bugünkü tekrar
    Eski sürüm adresleri (#practice-reading, #practice-writing, #practice-vocab, #study) yeni ekranlara yönlenir. */
 export const readHash = () => {
   const h = (location.hash || '').replace('#', '');
@@ -39,6 +41,7 @@ export const readHash = () => {
   if (h === 'writing' || h === 'practice-writing') return { view: 'writing', wsub: 'exam' };
   if (h.startsWith('writing-') && WRITING_SUBS.includes(h.slice(8))) return { view: 'writing', wsub: h.slice(8) };
   if (h === 'practice-vocab') return { view: 'vocab' };
+  if (h === 'vocab-review') return { view: 'vocab', vsub: 'review' };
   if (h === 'study') return { view: 'writing', wsub: 'notes' };
   if (h === 'import-pdf') return { view: 'import', isub: 'pdf' };
   if (NAV.some(n => n.id === h)) return { view: h };
@@ -71,6 +74,7 @@ export default function App() {
     else if (view === 'reading') { if (extra) { next.rset = extra; h = 'reading-' + extra; } }
     else if (view === 'import') { next.isub = extra === 'pdf' ? 'pdf' : 'json'; h = extra === 'pdf' ? 'import-pdf' : 'import'; }
     else if (view === 'writing') { next.wsub = WRITING_SUBS.includes(extra) ? extra : 'exam'; h = 'writing-' + next.wsub; }
+    else if (view === 'vocab' && extra === 'review') { next.vsub = 'review'; h = 'vocab-review'; }
     setRoute(next);
     try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; }
     window.scrollTo({ top: 0 });
@@ -82,6 +86,23 @@ export default function App() {
     setData(d => onboard(mode === 'replace' ? migrate({ ...makeInitial(), ...clean, mocks: clean.mocks || [], vocab: clean.vocab || [] }) : migrate(mergeData(d, migrate({ ...makeInitial(), ...clean })))));
     setModal(null); go('dashboard'); toast(mode === 'replace' ? 'Yedek yüklendi (tüm veriler değiştirildi)' : 'Yedek mevcut verilerle birleştirildi');
   };
+  /* Aktif çalışma süresi: sekme görünürken ve son 90 sn içinde etkileşim varken her 15 sn sayılır, dakikada bir kaydedilir */
+  const onboarded = !!data.profile?.onboarded;
+  useEffect(() => {
+    if (!onboarded) return;
+    let lastInput = Date.now(), pending = 0;
+    const touch = () => { lastInput = Date.now(); };
+    const flush = () => { if (pending > 0) { const sec = pending; pending = 0; setData(d => ({ ...d, activity: addActivity(d.activity, { sec }) })); } };
+    const tick = setInterval(() => {
+      if (document.visibilityState === 'visible' && Date.now() - lastInput < 90000) pending += 15;
+      if (pending >= 60) flush();
+    }, 15000);
+    const onVis = () => { if (document.visibilityState === 'hidden') flush(); };
+    const evs = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input'];
+    evs.forEach(e => window.addEventListener(e, touch, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(tick); flush(); evs.forEach(e => window.removeEventListener(e, touch, { capture: true })); document.removeEventListener('visibilitychange', onVis); };
+  }, [onboarded]);
   const cloud = useCloud(data, setData);
   const props = { data, update, toast, go };
   const markBackup = () => update(d => ({ ...d, meta: { ...(d.meta || {}), lastBackupAt: todayStr(), backupSnoozeUntil: null } }));
@@ -130,7 +151,7 @@ export default function App() {
           {route.view === 'grammar' && <GrammarHub {...props} gsub={route.gsub || 'grammar'} setGsub={(s) => go('grammar', s)} />}
           {route.view === 'reading' && <ReadingLab {...props} initialSet={route.rset} />}
           {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
-          {route.view === 'vocab' && <VocabPage {...props} />}
+          {route.view === 'vocab' && <VocabPage key={route.vsub || 'list'} {...props} startReview={route.vsub === 'review'} />}
           {route.view === 'import' && <ImportHub {...props} isub={route.isub || 'json'} />}
           {route.view === 'settings' && <SettingsPage {...props} cloud={cloud} onBackup={() => setModal('export')} onImport={() => setModal('import')} />}
         </main>

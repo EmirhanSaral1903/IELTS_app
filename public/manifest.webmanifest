@@ -1,0 +1,25 @@
+{
+  "name": "IELTS Hazırlık Masası",
+  "short_name": "IELTS Masası",
+  "description": "IELTS Reading, Writing, CEFR Grammar ve kelime çalışma masası. Günlük plan, aralıklı tekrar ve ilerleme takibi.",
+  "lang": "tr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111111",
+  "theme_color": "#d7261e",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Bugünkü kelime tekrarı", "short_name": "Tekrar", "url": "/#vocab-review", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Grammar testi", "short_name": "Grammar", "url": "/#grammar-test", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Reading Lab", "short_name": "Reading", "url": "/#reading", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -79,13 +79,27 @@ export const ImportModal = ({ onClose, onApply }) => {
 
 export const mergeData = (cur, inc) => {
   const byId = (a = [], b = []) => { const m = new Map(); [...a, ...b].forEach(x => x && x.id && m.set(x.id, x)); return [...m.values()]; };
-  const vocab = [...cur.vocab]; (inc.vocab || []).forEach(v => { if (v && v.w && !vocab.some(x => x.w.toLowerCase() === String(v.w).toLowerCase())) vocab.push(v); });
+  /* Aynı kelime iki tarafta da varsa daha yakın zamanda tekrar edilmiş (veya daha çok tekrarı olan) kart kalır */
+  const vocab = [...cur.vocab];
+  (inc.vocab || []).forEach(v => {
+    if (!v || !v.w) return;
+    const i = vocab.findIndex(x => x.w.toLowerCase() === String(v.w).toLowerCase());
+    if (i < 0) { vocab.push(v); return; }
+    const a = vocab[i];
+    if ((v.last || '') > (a.last || '') || ((v.last || '') === (a.last || '') && (v.reviews || 0) > (a.reviews || 0))) vocab[i] = { ...v, id: a.id };
+  });
+  /* Günlük aktivite: aynı gün iki cihazda da kayıtlıysa büyük olan değer (çift saymayı önler) */
+  const activity = { ...(cur.activity || {}) };
+  Object.entries(inc.activity || {}).forEach(([day, x]) => {
+    const a = activity[day] || { sec: 0, cards: 0 };
+    activity[day] = { sec: Math.max(a.sec || 0, x?.sec || 0), cards: Math.max(a.cards || 0, x?.cards || 0) };
+  });
   return {
     ...cur,
     profile: { ...cur.profile, ...(inc.profile || {}) },
     completed: { ...cur.completed, ...(inc.completed || {}) },
     mocks: byId(cur.mocks, inc.mocks), drafts: byId(cur.drafts, inc.drafts), custom: byId(cur.custom, inc.custom),
-    practiceLog: byId(cur.practiceLog, inc.practiceLog).slice(-100), vocab,
+    practiceLog: byId(cur.practiceLog, inc.practiceLog).slice(-100), vocab, activity,
     roadmap: { ...(cur.roadmap || {}), ...(inc.roadmap || {}), done: { ...(cur.roadmap?.done || {}), ...(inc.roadmap?.done || {}) }, startedAt: [cur.roadmap?.startedAt, inc.roadmap?.startedAt].filter(Boolean).sort()[0] || todayStr() },
     writingExams: byId(cur.writingExams, inc.writingExams).sort((a, b) => (a.ts || 0) - (b.ts || 0)),
     writingWip: cur.writingWip || null,

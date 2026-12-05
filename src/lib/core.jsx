@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import * as L from './icons.js';
 import { SEED_VOCAB, roundOverall } from '../data/practice.js';
+import { normalizeCard } from './srs.js';
 
 /* =========================================================
    YARDIMCILAR VE KALICI DEPOLAMA
@@ -50,11 +51,11 @@ export const START_LEVELS = [
 export const stageOfLevel = (lv) => (START_LEVELS.find(l => l.id === lv) || START_LEVELS[0]).stage;
 export const makeInitial = () => ({
   version: 2,
-  profile: { name: '', targetBand: 7, examDate: addDays(90), level: 'A1', startStage: 0, onboarded: false },
+  profile: { name: '', targetBand: 7, examDate: addDays(90), level: 'A1', startStage: 0, dailyMinutes: 30, onboarded: false },
   meta: { createdAt: todayStr(), lastBackupAt: null, backupSnoozeUntil: null },
   completed: {},
   mocks: [],
-  vocab: SEED_VOCAB.map(v => ({ id: uid(), ...v, added: todayStr() })),
+  vocab: SEED_VOCAB.map(v => normalizeCard({ id: uid(), ...v, added: todayStr() })),
   drafts: [],
   custom: [],
   practiceLog: [],
@@ -63,7 +64,8 @@ export const makeInitial = () => ({
   grammarRecent: [],
   roadmap: { done: {}, startedAt: todayStr() },
   writingExams: [],
-  writingWip: null
+  writingWip: null,
+  activity: {}
 });
 
 /* Eski sürüm verisini yeni modele taşır (Listening/Speaking alanları atılır) */
@@ -72,11 +74,12 @@ export const migrate = (d) => {
   delete out.tasks; delete out.wip;
   out.practiceLog = (out.practiceLog || []).filter(p => p.kind === 'reading');
   out.mocks = (out.mocks || []).map(m => ({ id: m.id, date: m.date, R: m.R, W: m.W, ...(m.sample ? { sample: true } : {}) }));
-  out.vocab = (out.vocab || []).map(v => (v.tag === 'listening' || v.tag === 'speaking') ? { ...v, tag: 'general' } : v);
+  out.vocab = (out.vocab || []).map(v => normalizeCard((v.tag === 'listening' || v.tag === 'speaking') ? { ...v, tag: 'general' } : v));
+  out.activity = out.activity && typeof out.activity === 'object' ? out.activity : {};
   out.custom = (out.custom || []).filter(c => c.type !== 'listening').map(c => (c.type === 'study_note' && !['writing', 'reading', 'grammar'].includes(c.section)) ? { ...c, section: 'writing' } : c);
   out.roadmap = { done: {}, startedAt: todayStr(), ...(out.roadmap || {}) };
   /* Karşılama ekranından önceki sürümde oluşmuş veri (onboarded alanı yok) mevcut kullanıcıya aittir: ekranı gösterme */
-  out.profile = { name: '', targetBand: 7, examDate: addDays(90), level: 'A1', startStage: 0, ...(out.profile || {}), onboarded: out.profile?.onboarded ?? true };
+  out.profile = { name: '', targetBand: 7, examDate: addDays(90), level: 'A1', startStage: 0, dailyMinutes: 30, ...(out.profile || {}), onboarded: out.profile?.onboarded ?? true };
   out.meta = { createdAt: out.roadmap.startedAt || todayStr(), lastBackupAt: null, backupSnoozeUntil: null, ...(out.meta || {}) };
   out.version = 2;
   return out;

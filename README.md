@@ -34,7 +34,9 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | 📐 **CEFR Grammar** | A1–C2 arası 82 konu: formüller, tablolar, bağlamlı örnekler, karşılaştırmalar, sık hatalar ve test motoru. |
 | 📖 **Reading Lab** | Her seviyede 20 metin. IELTS soru tipleri, zamanlayıcı, açıklamalı cevaplar ve band tahmini. |
 | ✍️ **Writing Sınavı** | Bilgisayar tabanlı IELTS arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Task 1 grafikleri, 4 kriterle öz değerlendirme. |
-| 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme, durum takibi ve flashcard. |
+| 📅 **Günlük plan** | Her gün kelime tekrarı, 15 grammar sorusu, bir Reading metni ve gerekirse Writing; 🔥 çalışma serisi ve haftalık süre hedefi. |
+| 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme ve **aralıklı tekrar** (Leitner): bildiğin kartlar 1 → 3 → 7 → 14 → 30 → 60 gün arayla gelir. |
+| 📱 **Uygulama olarak yükle** | PWA: telefona/bilgisayara kurulur, tam ekran açılır ve **internet olmadan da** çalışır. |
 | 📚 **PDF kitaplığı** | Kendi kitaplarını yükle, uygulamada oku, metin çıkar, not/test/kelime oluştur. |
 | 💾 **Yedekleme** | Tüm veriyi tek JSON dosyası olarak dışa/içe aktar. |
 | ☁️ **Bulut hesabı** *(isteğe bağlı)* | E-postayla şifresiz giriş; ilerleme Supabase'e kaydedilir ve telefon/bilgisayar arasında eşitlenir. |
@@ -80,9 +82,22 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 ### 👋 Karşılama ekranı ve Ayarlar
 - **İlk açılış:** ad (isteğe bağlı), hedef band, sınav tarihi ve şu anki seviye (A1–C2) seçilir. Örnek veri yoktur; grafikler boş başlar.
 - Seçilen seviyenin altındaki yol haritası aşamaları **atlandı** olarak işaretlenir (istenirse yine de yapılabilir).
-- **Ayarlar:** profil ve hedefi düzenleme, kalıcı depolama durumu, yedekle / yedek yükle, onaylı "Sıfırdan başla".
+- **Günlük çalışma hedefi:** 15 / 30 / 45 / 60 / 90 dakika (haftalık hedef = günlük × 7).
+- **Ayarlar:** profil ve hedefi düzenleme, uygulama olarak yükleme, kalıcı depolama durumu, yedekle / yedek yükle, onaylı "Sıfırdan başla".
 - **Yedek hatırlatıcısı:** son yedekten 7 gün geçince üstte uyarı çıkar (tek tıkla yedek ya da "3 gün sonra hatırlat").
 - Başka cihazdan gelen kullanıcı, karşılama ekranında doğrudan yedeğini yükleyebilir.
+
+### 📅 Bugünün planı, seri ve haftalık hedef
+- Dashboard'un en üstünde 4 görev: **kelime tekrarı** (zamanı gelen + günde en fazla 10 yeni kart), **15 grammar sorusu**, seviyene uygun ve henüz çözmediğin bir **Reading** metni, son 3 günde yazmadıysan bir **Writing** görevi. Yaptıkça kendiliğinden işaretlenir.
+- **Çalışma süresi:** uygulama açık ve sen etkileşimdeyken sayılır (sekme arka plandaysa ya da 90 sn boyunca dokunulmazsa durur).
+- **🔥 Seri:** 5+ dakika çalıştığın ya da bir iş bitirdiğin (10 kart, 10 grammar sorusu, bir Reading veya Writing) ardışık günler.
+- **Bu hafta:** Pazartesi'den başlayan 7 günlük çubuk grafik; kesikli çizgi günlük hedefin.
+
+### 🗂️ Kelime Defteri (aralıklı tekrar)
+- Her kelime bir **kutu**da durur. *Biliyorum* → bir üst kutu, sonraki tekrar 1, 3, 7, 14, 30, 60 gün sonra. *Bilmiyorum* → kutu 1, yarın yeniden; aynı oturumda bir kez daha sorulur.
+- 4. kutuya (14 gün) ulaşan kelime **Ezberlendi** sayılır; yol haritasındaki kelime görevleri buna bakar.
+- **Bugünkü tekrar:** kart önce kelimeyi gösterir, *Cevabı göster* (veya Boşluk) ile çevrilir; 1 / ← bilmiyorum, 2 / → biliyorum.
+- **Serbest flashcard:** filtrelenmiş listeyi sırayla ya da karışık çalış. Listeden durumu elle değiştirmek kartı uygun kutuya taşır.
 
 ### 🗺️ Dashboard ve Yol Haritası
 - Reading/Writing skorları ve genel band tahmini, aktif aşama ve sıradaki görevler.
@@ -111,6 +126,12 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - Gerçek sınavdaki gibi yazım denetimi kapalı; süre bitince otomatik teslim; sayfa yenilense de kaldığın yerden devam.
 - **Sınav sonrası:** kelime sayısı (min 150/250), görev başına süre, 4 resmi kriterle (TA/TR, CC, LR, GRA) öz değerlendirme, kontrol listesi, Writing bandı ve iki metni birlikte puanlatan hazır AI istemi.
 
+### 📱 Uygulama olarak yükleme (PWA) ve çevrimdışı
+- **Android / bilgisayar (Chrome, Edge):** Ayarlar → *Uygulamayı yükle* ya da adres çubuğundaki yükle simgesi.
+- **iPhone / iPad:** Safari'de Paylaş → *Ana Ekrana Ekle*.
+- `public/sw.js` service worker'ı: sayfa önce ağdan alınır (yeni sürüm yayınlanınca hemen gelir), ağ yoksa önbellekteki son sürüm açılır. Hash'li JS/CSS dosyaları ve yazı tipleri önbellekten verilir. Supabase istekleri önbelleğe alınmaz; çevrimdışıyken yapılan değişiklikler bağlantı gelince eşitlenir.
+- Service worker yalnızca derlenmiş sürümde kaydedilir (`npm run build` + `npm run preview` ya da Vercel); `npm run dev` sırasında devre dışıdır.
+
 ### 📚 Kaynak Ekle (JSON / PDF)
 - **JSON:** şemaya uygun reading setleri, kelime listeleri ve notlar. İçerik ürettirmek için hazır LLM istemi var.
 - **PDF kitaplığı:**
@@ -134,7 +155,8 @@ Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** i
 | Alan | İçerik |
 |---|---|
 | `version` | Veri modeli sürümü (2) |
-| `profile` | `name`, `targetBand`, `examDate`, `level`, `startStage` (yol haritası başlangıç aşaması), `onboarded` |
+| `profile` | `name`, `targetBand`, `examDate`, `level`, `startStage` (yol haritası başlangıç aşaması), `dailyMinutes` (günlük hedef), `onboarded` |
+| `activity` | Günlük aktivite `{ 'YYYY-MM-DD': { sec, cards } }`: aktif çalışma saniyesi ve tekrar edilen kart sayısı (son 180 gün) |
 | `meta` | `createdAt`, `lastBackupAt`, `backupSnoozeUntil` (yedek hatırlatıcısı) |
 | `completed` | Tamamlanan grammar konuları `{ topicId: true }` |
 | `grammarStats`, `grammarSessions`, `grammarRecent` | Soru bazında deneme/doğru kayıtları, test oturumları, son cevaplar |
@@ -143,7 +165,8 @@ Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** i
 | `writingWip` | Devam eden sınav |
 | `practiceLog` | Reading denemeleri (son 100) |
 | `mocks` | Reading/Writing deneme skorları |
-| `vocab`, `custom` | Kelime defteri ve içe aktarılan içerik (PDF'ten gelenlerde `source` alanı) |
+| `vocab` | Kelime kartları: `w`, `def`, `ex`, `tag`, `st` + aralıklı tekrar alanları `box` (0–6), `due`, `reviews`, `lapses`, `first`, `last` |
+| `custom` | İçe aktarılan içerik (PDF'ten gelenlerde `source` alanı) |
 
 JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden yüklemek gerekir. PDF'lerden oluşturulan notlar, testler ve kelimeler yedeğe dahildir. Eski sürümlerden kalan Listening/Speaking kayıtları ilk açılışta `migrate` ile temizlenir.
 </details>
@@ -153,13 +176,14 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 ```
 ├── index.html
 ├── vercel.json                  SPA yönlendirme, önbellek ve güvenlik başlıkları
+├── public/                      favicon, PWA ikonları, manifest.webmanifest, sw.js (service worker)
 ├── scripts/
 │   ├── gen-icons.cjs            Kullanılan lucide ikonlarından icons.js üretir
 │   ├── validate-grammar.mjs     Grammar konularını doğrular
 │   └── validate-content.mjs     Reading/Writing bankalarını doğrular
 ├── src/
 │   ├── App.jsx                  Üst bar, gezinme, hash tabanlı yönlendirme
-│   ├── lib/                     core.jsx (UI + depolama), grammar.js, roadmap.js, pdf.js, icons.js
+│   ├── lib/                     core.jsx (UI + depolama), srs.js (aralıklı tekrar, seri), pwa.js, cloud.js, grammar.js, roadmap.js, pdf.js, icons.js
 │   ├── data/
 │   │   ├── grammar/             a1.js … c2.js + rich/ (zengin anlatım katmanı)
 │   │   ├── reading/             build.js, a1.js … c2b.js, index.js (ALL_READING)
@@ -169,7 +193,7 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 │   │   ├── practice.js          Akademik pasajlar, band tabloları, JSON şeması
 │   │   └── study.js             Strateji notları
 │   └── components/
-│       ├── Dashboard, Roadmap, ReadingLab, VocabBook, StudyNotes
+│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, VocabBook, StudyNotes, Profile
 │       ├── ImportHub, PdfLibrary, Backup
 │       ├── grammar/             GrammarHub, GrammarTest, GrammarStats
 │       └── writing/             WritingLab, TaskCharts

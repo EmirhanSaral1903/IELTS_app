@@ -5,12 +5,43 @@ import React, { useEffect, useState } from 'react';
 import { START_LEVELS, stageOfLevel, makeInitial, todayStr, addDays, parseLocal, fmtDate, fmtBand, Ic, Btn, Card, H2, Label, Input, Select, Pill } from '../lib/core.jsx';
 import { storageInfo, requestPersist, fmtBytes } from '../lib/pdf.js';
 import { CLOUD_STATUS, trError } from '../lib/cloud.js';
+import { useInstall } from '../lib/pwa.js';
 
 const BANDS = []; for (let b = 9; b >= 4; b -= 0.5) BANDS.push(b);
 export const BACKUP_EVERY_DAYS = 7;
+/* Telefona / bilgisayara uygulama olarak yükleme (PWA) */
+const InstallCard = ({ toast }) => {
+  const ins = useInstall();
+  return (
+    <Card className="p-4 sm:p-6">
+      <h3 className="font-display font-extrabold text-[22px] mb-1">Uygulama olarak yükle</h3>
+      {ins.installed ? (
+        <p className="text-[14px] text-mute flex items-center gap-2"><Ic n="CheckCircle2" className="text-ok" />Uygulama olarak açtın. İnternet olmadan da çalışır; bulut eşitlemesi bağlantı gelince devam eder.</p>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-[14px] text-mute">Ana ekrana eklersen ayrı bir uygulama gibi tam ekran açılır ve <b>internet olmadan da</b> çalışır (bir kez açılmış olması yeterli).</p>
+          {ins.canPrompt && <Btn kind="primary" onClick={async () => { const ok = await ins.prompt(); toast(ok ? 'Uygulama yüklendi' : 'Yükleme iptal edildi'); }}><Ic n="Download" />Uygulamayı yükle</Btn>}
+          {!ins.canPrompt && (
+            <ul className="text-[14px] space-y-1.5">
+              {ins.ios
+                ? <li className="flex gap-2"><Ic n="Smartphone" size={18} className="shrink-0 mt-0.5" /><span><b>iPhone / iPad (Safari):</b> alttaki <b>Paylaş</b> düğmesine dokun → <b>Ana Ekrana Ekle</b>.</span></li>
+                : <>
+                  <li className="flex gap-2"><Ic n="Smartphone" size={18} className="shrink-0 mt-0.5" /><span><b>Android (Chrome):</b> sağ üstteki ⋮ menü → <b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>.</span></li>
+                  <li className="flex gap-2"><Ic n="Monitor" size={18} className="shrink-0 mt-0.5" /><span><b>Bilgisayar (Chrome / Edge):</b> adres çubuğunun sağındaki yükle simgesine tıkla.</span></li>
+                  <li className="flex gap-2"><Ic n="Smartphone" size={18} className="shrink-0 mt-0.5" /><span><b>iPhone:</b> Safari’de Paylaş → <b>Ana Ekrana Ekle</b>.</span></li>
+                </>}
+            </ul>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+};
+
 const daysBetween = (a, b) => Math.round((parseLocal(b) - parseLocal(a)) / 86400000);
 
 /* Ortak profil formu: ad, hedef band, sınav tarihi, başlangıç seviyesi */
+export const DAILY_OPTIONS = [15, 30, 45, 60, 90];
 const ProfileFields = ({ value, onChange, levelNote }) => {
   const set = (k, v) => onChange({ ...value, [k]: v });
   return (
@@ -23,6 +54,16 @@ const ProfileFields = ({ value, onChange, levelNote }) => {
           </Select>
         </div>
         <div><Label htmlFor="pf-date">Sınav tarihi (tahmini olabilir)</Label><Input id="pf-date" type="date" min={todayStr()} value={value.examDate} onChange={e => set('examDate', e.target.value || addDays(90))} /></div>
+      </div>
+      <div>
+        <div className="text-[13px] font-semibold text-mute mb-1">Günde ne kadar çalışacaksın?</div>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Günlük çalışma hedefi">
+          {DAILY_OPTIONS.map(m => {
+            const on = (value.dailyMinutes || 30) === m;
+            return <button key={m} type="button" role="radio" aria-checked={on} onClick={() => set('dailyMinutes', m)} className={`rounded-lg border px-3 min-h-[44px] font-semibold ${on ? 'border-ink bg-ink text-bg' : 'border-line bg-card hover:bg-soft'}`}>{m} dk</button>;
+          })}
+        </div>
+        <p className="text-[13px] text-mute mt-1">Haftalık hedef = günlük hedef × 7. Dashboard’da her gün ne kadar çalıştığını ve serini görürsün.</p>
       </div>
       <div>
         <div className="text-[13px] font-semibold text-mute mb-1">Şu anki İngilizce seviyen</div>
@@ -109,7 +150,7 @@ export const CloudCard = ({ cloud, toast, compact = false }) => {
    ========================================================= */
 export const Onboarding = ({ data, update, onImport, cloud, toast }) => {
   const [login, setLogin] = useState(false);
-  const [form, setForm] = useState({ name: data.profile.name || '', targetBand: data.profile.targetBand || 7, examDate: data.profile.examDate || addDays(90), level: data.profile.level || 'A1' });
+  const [form, setForm] = useState({ name: data.profile.name || '', targetBand: data.profile.targetBand || 7, examDate: data.profile.examDate || addDays(90), level: data.profile.level || 'A1', dailyMinutes: data.profile.dailyMinutes || 30 });
   const start = async () => {
     update(d => ({
       ...d,
@@ -197,12 +238,12 @@ export const BackupReminder = ({ data, update, onBackup, cloud }) => {
    ========================================================= */
 export const SettingsPage = ({ data, update, toast, onBackup, onImport, cloud }) => {
   const p = data.profile;
-  const [form, setForm] = useState({ name: p.name || '', targetBand: p.targetBand, examDate: p.examDate, level: p.level || 'A1' });
+  const [form, setForm] = useState({ name: p.name || '', targetBand: p.targetBand, examDate: p.examDate, level: p.level || 'A1', dailyMinutes: p.dailyMinutes || 30 });
   const [info, setInfo] = useState(null);
   const [confirm, setConfirm] = useState('');
   const refresh = () => storageInfo().then(setInfo);
   useEffect(() => { refresh(); }, []);
-  const dirty = form.name !== (p.name || '') || form.targetBand !== p.targetBand || form.examDate !== p.examDate || form.level !== (p.level || 'A1');
+  const dirty = form.name !== (p.name || '') || form.targetBand !== p.targetBand || form.examDate !== p.examDate || form.level !== (p.level || 'A1') || form.dailyMinutes !== (p.dailyMinutes || 30);
 
   const save = () => {
     update(d => ({ ...d, profile: { ...d.profile, ...form, name: form.name.trim(), startStage: stageOfLevel(form.level) } }));
@@ -226,9 +267,11 @@ export const SettingsPage = ({ data, update, toast, onBackup, onImport, cloud })
         <ProfileFields value={form} onChange={setForm} levelNote="Seviyeyi değiştirmek yalnızca yol haritasının hangi aşamadan başlayacağını belirler; tamamladığın görevler silinmez." />
         <div className="flex flex-wrap gap-2 mt-5">
           <Btn kind="primary" onClick={save} disabled={!dirty}><Ic n="Save" />Kaydet</Btn>
-          {dirty && <Btn onClick={() => setForm({ name: p.name || '', targetBand: p.targetBand, examDate: p.examDate, level: p.level || 'A1' })}>Vazgeç</Btn>}
+          {dirty && <Btn onClick={() => setForm({ name: p.name || '', targetBand: p.targetBand, examDate: p.examDate, level: p.level || 'A1', dailyMinutes: p.dailyMinutes || 30 })}>Vazgeç</Btn>}
         </div>
       </Card>
+
+      <InstallCard toast={toast} />
 
       {cloud?.enabled && (
         <Card className="p-4 sm:p-6">

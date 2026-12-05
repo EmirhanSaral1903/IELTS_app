@@ -5,6 +5,7 @@ import { roundOverall } from '../data/practice.js';
 import { todayStr, parseLocal, uid, fmtDate, fmtBand, overallOf, Ic, Btn, Card, Label, Input, Select, Empty } from '../lib/core.jsx';
 import { GrammarSummaryCard } from './grammar/GrammarStats.jsx';
 import { RoadmapSummaryCard } from './Roadmap.jsx';
+import { TodayCard } from './TodayPlan.jsx';
 /* =========================================================
    DASHBOARD
    ========================================================= */
@@ -98,6 +99,8 @@ export const Dashboard = ({ data, update, go, toast }) => {
           <p className="text-mute mt-1">{weakest ? `En zayıf beceri: ${weakest[1]} (${fmtBand(roundOverall(skillAvg(weakest[0])))}). Bugünkü çalışmanı buraya ağırlık vererek planla.` : 'Bir Reading/Writing denemesi yaptığında skorunu aşağıya ekle; ortalaman ve hedefe kalan mesafe burada görünür. Bugünkü görevlerin Yol Haritası’nda.'}</p>
         </div>
       </div>
+
+      <TodayCard data={data} go={go} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4">
