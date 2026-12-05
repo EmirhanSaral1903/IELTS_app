@@ -1,6 +1,6 @@
 /* App.jsx — IELTS Hazırlık Masası */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { STORE_KEY, makeInitial, migrate, loadData, Ic, Btn } from './lib/core.jsx';
+import { STORE_KEY, makeInitial, migrate, loadData, todayStr, Ic, Btn } from './lib/core.jsx';
 import { Dashboard } from './components/Dashboard.jsx';
 import { Roadmap } from './components/Roadmap.jsx';
 import { ReadingLab } from './components/ReadingLab.jsx';
@@ -9,6 +9,7 @@ import { VocabPage } from './components/VocabBook.jsx';
 import { ImportHub } from './components/ImportHub.jsx';
 import { ExportModal, ImportModal, mergeData } from './components/Backup.jsx';
 import GrammarHub from './components/grammar/GrammarHub.jsx';
+import { Onboarding, SettingsPage, BackupReminder } from './components/Profile.jsx';
 /* =========================================================
    UYGULAMA KABUĞU
    ========================================================= */
@@ -19,7 +20,8 @@ export const NAV = [
   { id: 'reading', name: 'Reading Lab', icon: 'BookOpen' },
   { id: 'writing', name: 'Writing Sınavı', icon: 'PenLine' },
   { id: 'vocab', name: 'Kelime Defteri', icon: 'BookMarked' },
-  { id: 'import', name: 'Kaynak Ekle (JSON / PDF)', icon: 'FileJson' }
+  { id: 'import', name: 'Kaynak Ekle (JSON / PDF)', icon: 'FileJson' },
+  { id: 'settings', name: 'Ayarlar', icon: 'Settings' }
 ];
 export const WRITING_SUBS = ['exam', 'history', 'notes'];
 
@@ -74,10 +76,13 @@ export default function App() {
   };
   const applyImport = (inc, mode) => {
     const clean = { ...inc }; delete clean.app; delete clean.exportedAt;
-    setData(d => mode === 'replace' ? migrate({ ...makeInitial(), ...clean, mocks: clean.mocks || [], vocab: clean.vocab || [] }) : migrate(mergeData(d, migrate({ ...makeInitial(), ...clean }))));
-    setModal(null); toast(mode === 'replace' ? 'Yedek yüklendi (tüm veriler değiştirildi)' : 'Yedek mevcut verilerle birleştirildi');
+    /* Yedek yüklendiyse kullanıcı kurulumu tamamlamış sayılır (karşılama ekranı kapanır) */
+    const onboard = (x) => ({ ...x, profile: { ...x.profile, onboarded: true } });
+    setData(d => onboard(mode === 'replace' ? migrate({ ...makeInitial(), ...clean, mocks: clean.mocks || [], vocab: clean.vocab || [] }) : migrate(mergeData(d, migrate({ ...makeInitial(), ...clean })))));
+    setModal(null); go('dashboard'); toast(mode === 'replace' ? 'Yedek yüklendi (tüm veriler değiştirildi)' : 'Yedek mevcut verilerle birleştirildi');
   };
   const props = { data, update, toast, go };
+  const markBackup = () => update(d => ({ ...d, meta: { ...(d.meta || {}), lastBackupAt: todayStr(), backupSnoozeUntil: null } }));
 
   return (
     <div className="min-h-screen">
@@ -107,10 +112,11 @@ export default function App() {
             ))}
           </ul>
           <div className="hidden lg:block mt-6 p-3 rounded-lg bg-soft text-[13px] text-mute leading-snug">
-            Veriler bu tarayıcıda otomatik saklanır. Başka cihaza taşımak veya güvenceye almak için düzenli olarak <b className="text-ink">JSON Yedekle</b>.
+            Veriler yalnızca bu tarayıcıda saklanır. Kaybetmemek ve başka cihaza taşımak için haftada bir <b className="text-ink">JSON Yedekle</b>.
           </div>
         </nav>
         <main className="py-2 lg:py-6 pb-16 min-w-0">
+          <BackupReminder data={data} update={update} onBackup={() => setModal('export')} />
           {route.view === 'dashboard' && <Dashboard {...props} />}
           {route.view === 'roadmap' && <Roadmap {...props} />}
           {route.view === 'grammar' && <GrammarHub {...props} gsub={route.gsub || 'grammar'} setGsub={(s) => go('grammar', s)} />}
@@ -118,10 +124,12 @@ export default function App() {
           {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
           {route.view === 'vocab' && <VocabPage {...props} />}
           {route.view === 'import' && <ImportHub {...props} isub={route.isub || 'json'} />}
+          {route.view === 'settings' && <SettingsPage {...props} onBackup={() => setModal('export')} onImport={() => setModal('import')} />}
         </main>
       </div>
 
-      {modal === 'export' && <ExportModal data={data} onClose={() => setModal(null)} toast={toast} />}
+      {!data.profile?.onboarded && modal !== 'import' && <Onboarding data={data} update={update} onImport={() => setModal('import')} />}
+      {modal === 'export' && <ExportModal data={data} onClose={() => setModal(null)} toast={toast} onSaved={markBackup} />}
       {modal === 'import' && <ImportModal onClose={() => setModal(null)} onApply={applyImport} />}
       <div aria-live="polite" className={`fixed left-1/2 -translate-x-1/2 bottom-5 z-[60] transition ${toastMsg ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <div className="bg-ink text-bg rounded-lg px-4 py-3 shadow-lg text-[15px] max-w-[90vw]">{toastMsg}</div>

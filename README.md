@@ -28,6 +28,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 
 | | |
 |---|---|
+| 👋 **Kişisel başlangıç** | İlk açılışta ad, hedef band, sınav tarihi ve seviye sorulur; herkes sıfırdan, kendi planıyla başlar. |
 | 🗺️ **Yol haritası** | 10 aşamalı plan (A1 → Band 8+). Görevlerin çoğu senin verinden otomatik tamamlanır. |
 | 📐 **CEFR Grammar** | A1–C2 arası 82 konu: formüller, tablolar, bağlamlı örnekler, karşılaştırmalar, sık hatalar ve test motoru. |
 | 📖 **Reading Lab** | Her seviyede 20 metin. IELTS soru tipleri, zamanlayıcı, açıklamalı cevaplar ve band tahmini. |
@@ -74,6 +75,13 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 
 ## Modüller
 
+### 👋 Karşılama ekranı ve Ayarlar
+- **İlk açılış:** ad (isteğe bağlı), hedef band, sınav tarihi ve şu anki seviye (A1–C2) seçilir. Örnek veri yoktur; grafikler boş başlar.
+- Seçilen seviyenin altındaki yol haritası aşamaları **atlandı** olarak işaretlenir (istenirse yine de yapılabilir).
+- **Ayarlar:** profil ve hedefi düzenleme, kalıcı depolama durumu, yedekle / yedek yükle, onaylı "Sıfırdan başla".
+- **Yedek hatırlatıcısı:** son yedekten 7 gün geçince üstte uyarı çıkar (tek tıkla yedek ya da "3 gün sonra hatırlat").
+- Başka cihazdan gelen kullanıcı, karşılama ekranında doğrudan yedeğini yükleyebilir.
+
 ### 🗺️ Dashboard ve Yol Haritası
 - Reading/Writing skorları ve genel band tahmini, aktif aşama ve sıradaki görevler.
 - Her aşamanın seviyesi, hedefi ve görevleri var (grammar, test, reading, writing, kelime, not).
@@ -110,7 +118,9 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 
 ## Verilerin nerede?
 
-Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin verisini göremez.
+Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin verisini göremez: siteyi Vercel'de yayınlayıp arkadaşlarınla paylaşırsan her biri kendi tarayıcısında sıfırdan başlar.
+
+Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** istenir ve haftalık **JSON yedeği** hatırlatılır. Tarayıcı geçmişini temizlemek veya gizli sekme kullanmak veriyi siler; iPhone/iPad'de Safari uzun süre açılmayan sitelerin verisini silebilir.
 
 - **localStorage** (`ielts-desk-v1`): ilerleme, sınavlar, kelimeler, notlar, eklenen içerik.
 - **IndexedDB** (`ielts-desk-files` → `pdfs`): yüklenen PDF dosyaları.
@@ -121,6 +131,8 @@ Hiçbir veri sunucuya gönderilmez. Aynı adresi kullanan kişiler birbirinin ve
 | Alan | İçerik |
 |---|---|
 | `version` | Veri modeli sürümü (2) |
+| `profile` | `name`, `targetBand`, `examDate`, `level`, `startStage` (yol haritası başlangıç aşaması), `onboarded` |
+| `meta` | `createdAt`, `lastBackupAt`, `backupSnoozeUntil` (yedek hatırlatıcısı) |
 | `completed` | Tamamlanan grammar konuları `{ topicId: true }` |
 | `grammarStats`, `grammarSessions`, `grammarRecent` | Soru bazında deneme/doğru kayıtları, test oturumları, son cevaplar |
 | `roadmap` | `{ done: { taskId: true }, startedAt }`: elle işaretlenen görevler |

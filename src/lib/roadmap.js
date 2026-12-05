@@ -97,11 +97,16 @@ export const evaluateRoadmap = (data) => {
     const doneCount = tasks.filter(t => t.done).length;
     return { ...stage, tasks, doneCount, total: tasks.length, pct: Math.round(doneCount / tasks.length * 100), complete: doneCount === tasks.length };
   });
-  const activeIdx = stages.findIndex(s => !s.complete);
-  const totalTasks = stages.reduce((a, s) => a + s.total, 0);
-  const doneTasks = stages.reduce((a, s) => a + s.doneCount, 0);
+  /* Karşılama ekranında seçilen seviyeden önceki aşamalar "atlandı" sayılır (istenirse yine de yapılabilir) */
+  const start = Math.min(Math.max(0, data.profile?.startStage || 0), stages.length - 1);
+  const skipped = (s, i) => i < start && !s.complete;
+  const activeIdx = stages.findIndex((s, i) => !s.complete && !skipped(s, i));
+  const counted = stages.filter((s, i) => !skipped(s, i));
+  const totalTasks = counted.reduce((a, s) => a + s.total, 0);
+  const doneTasks = counted.reduce((a, s) => a + s.doneCount, 0);
   return {
-    stages: stages.map((s, i) => ({ ...s, state: s.complete ? 'done' : i === activeIdx ? 'active' : i === activeIdx + 1 ? 'next' : 'locked' })),
+    startStage: start,
+    stages: stages.map((s, i) => ({ ...s, state: s.complete ? 'done' : skipped(s, i) ? 'skipped' : i === activeIdx ? 'active' : i === activeIdx + 1 ? 'next' : 'locked' })),
     activeIdx: activeIdx === -1 ? stages.length - 1 : activeIdx,
     allDone: activeIdx === -1,
     totalTasks, doneTasks, pct: Math.round(doneTasks / totalTasks * 100)

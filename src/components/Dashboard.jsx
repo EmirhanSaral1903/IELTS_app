@@ -91,10 +91,11 @@ export const Dashboard = ({ data, update, go, toast }) => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
+          {profile.name && <div className="text-[15px] font-semibold text-mute">Merhaba {profile.name} 👋</div>}
           <h1 className="font-display font-extrabold text-[36px] sm:text-[46px]">
             {avgRounded == null ? 'İlk denemeni ekleyerek başla' : gap <= 0 ? `Hedef band ${fmtBand(profile.targetBand)} yakalandı` : `Hedefe ${fmtBand(gap)} band kaldı`}
           </h1>
-          <p className="text-mute mt-1">{weakest ? `En zayıf beceri: ${weakest[1]} (${fmtBand(roundOverall(skillAvg(weakest[0])))}). Bugünkü çalışmanı buraya ağırlık vererek planla.` : 'Hedef band ve sınav tarihini girerek planını oluştur.'}</p>
+          <p className="text-mute mt-1">{weakest ? `En zayıf beceri: ${weakest[1]} (${fmtBand(roundOverall(skillAvg(weakest[0])))}). Bugünkü çalışmanı buraya ağırlık vererek planla.` : 'Bir Reading/Writing denemesi yaptığında skorunu aşağıya ekle; ortalaman ve hedefe kalan mesafe burada görünür. Bugünkü görevlerin Yol Haritası’nda.'}</p>
         </div>
       </div>
 

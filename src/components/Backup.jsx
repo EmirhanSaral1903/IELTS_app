@@ -17,18 +17,19 @@ export const Modal = ({ title, onClose, children }) => {
   );
 };
 
-export const ExportModal = ({ data, onClose, toast }) => {
+export const ExportModal = ({ data, onClose, toast, onSaved }) => {
   const json = JSON.stringify({ app: 'ielts-desk', exportedAt: new Date().toISOString(), ...data }, null, 2);
   const filename = `ielts-yedek-${todayStr()}.json`;
   const download = async () => {
     try {
       const dl = window.claude?.use ? await window.claude.use('downloads') : null;
-      if (dl) { await dl.save({ filename, data: json }); toast('Yedek dosyası kaydedildi'); return; }
+      if (dl) { await dl.save({ filename, data: json }); onSaved?.(); toast('Yedek dosyası kaydedildi'); return; }
     } catch (e) { /* kullanıcı reddetti veya desteklenmiyor */ }
     try {
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      onSaved?.();
       toast('İndirme başlatıldı; görünmüyorsa “Kopyala” ile yedekle');
     } catch (e) { toast('İndirilemedi; “Kopyala” ile yedekle'); }
   };
@@ -37,7 +38,7 @@ export const ExportModal = ({ data, onClose, toast }) => {
       <p className="text-mute text-[15px] mb-3">Yol haritası ilerlemesi, tamamlanan konular, grammar doğru/yanlış istatistikleri, Reading sonuçları, Writing sınav kayıtları, kelime defteri, deneme skorları ve eklenen içeriklerin tamamı bu dosyada. ({(json.length / 1024).toFixed(1)} KB)</p>
       <div className="flex flex-wrap gap-2 mb-3">
         <Btn kind="primary" onClick={download}><Ic n="Download" />Dosya olarak indir</Btn>
-        <Btn onClick={async () => toast((await copyText(json)) ? 'Yedek JSON kopyalandı' : 'Kopyalanamadı; metni elle seç')}><Ic n="Copy" />Kopyala</Btn>
+        <Btn onClick={async () => { const ok = await copyText(json); if (ok) onSaved?.(); toast(ok ? 'Yedek JSON kopyalandı; bir dosyaya yapıştırıp sakla' : 'Kopyalanamadı; metni elle seç'); }}><Ic n="Copy" />Kopyala</Btn>
       </div>
       <textarea readOnly aria-label="Yedek JSON" value={json} rows={12} className="w-full p-3 rounded-lg border border-line bg-soft font-mono text-[13px]" onFocus={e => e.target.select()} />
     </Modal>

@@ -33,17 +33,27 @@ export const firstKey = (key) => String(key ?? '').split('|')[0];
      writingExams[]            → teslim edilen Writing sınav kayıtları
      writingWip                → devam eden Writing sınavı (sayfa yenilense de kaybolmaz)
      mocks[]                   → { id, date, R, W } deneme skorları (Reading & Writing)
+     profile                   → ad, hedef band, sınav tarihi, başlangıç seviyesi; onboarded: karşılama ekranı geçildi mi
+     meta                      → createdAt, lastBackupAt, backupSnoozeUntil (yedek hatırlatıcısı)
+   Yeni kullanıcı tamamen boş başlar (örnek skor yok); ilk açılışta karşılama ekranı çıkar.
    ========================================================= */
+
+/* Başlangıç seviyesi → yol haritasında başlanacak aşama (0 tabanlı) */
+export const START_LEVELS = [
+  { id: 'A1', stage: 0, name: 'A1 · Başlangıç', desc: 'İngilizceye yeni başlıyorum ya da temelim çok zayıf.' },
+  { id: 'A2', stage: 2, name: 'A2 · Temel', desc: 'Basit cümleler kurabiliyor, kısa metinleri anlayabiliyorum.' },
+  { id: 'B1', stage: 4, name: 'B1 · Orta', desc: 'Günlük konularda rahatım; akademik metinlerde zorlanıyorum.' },
+  { id: 'B2', stage: 6, name: 'B2 · Orta-üstü', desc: 'Akademik metinleri genel olarak anlıyorum; ~5.5–6 band civarındayım.' },
+  { id: 'C1', stage: 8, name: 'C1 · İleri', desc: '6.5+ band hedefliyorum; ince ayar ve sınav pratiği istiyorum.' },
+  { id: 'C2', stage: 9, name: 'C2 · Uzman', desc: 'Yalnızca tam sınav simülasyonu ve 8+ band çalışması.' }
+];
+export const stageOfLevel = (lv) => (START_LEVELS.find(l => l.id === lv) || START_LEVELS[0]).stage;
 export const makeInitial = () => ({
   version: 2,
-  profile: { targetBand: 7, examDate: addDays(60) },
+  profile: { name: '', targetBand: 7, examDate: addDays(90), level: 'A1', startStage: 0, onboarded: false },
+  meta: { createdAt: todayStr(), lastBackupAt: null, backupSnoozeUntil: null },
   completed: {},
-  mocks: [
-    { id: uid(), date: addDays(-42), R: 6, W: 5.5, sample: true },
-    { id: uid(), date: addDays(-28), R: 6.5, W: 6, sample: true },
-    { id: uid(), date: addDays(-14), R: 6.5, W: 6, sample: true },
-    { id: uid(), date: addDays(-3), R: 7, W: 6.5, sample: true }
-  ],
+  mocks: [],
   vocab: SEED_VOCAB.map(v => ({ id: uid(), ...v, added: todayStr() })),
   drafts: [],
   custom: [],
@@ -65,6 +75,9 @@ export const migrate = (d) => {
   out.vocab = (out.vocab || []).map(v => (v.tag === 'listening' || v.tag === 'speaking') ? { ...v, tag: 'general' } : v);
   out.custom = (out.custom || []).filter(c => c.type !== 'listening').map(c => (c.type === 'study_note' && !['writing', 'reading', 'grammar'].includes(c.section)) ? { ...c, section: 'writing' } : c);
   out.roadmap = { done: {}, startedAt: todayStr(), ...(out.roadmap || {}) };
+  /* Karşılama ekranından önceki sürümde oluşmuş veri (onboarded alanı yok) mevcut kullanıcıya aittir: ekranı gösterme */
+  out.profile = { name: '', targetBand: 7, examDate: addDays(90), level: 'A1', startStage: 0, ...(out.profile || {}), onboarded: out.profile?.onboarded ?? true };
+  out.meta = { createdAt: out.roadmap.startedAt || todayStr(), lastBackupAt: null, backupSnoozeUntil: null, ...(out.meta || {}) };
   out.version = 2;
   return out;
 };

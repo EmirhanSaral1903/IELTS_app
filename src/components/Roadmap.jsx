@@ -39,7 +39,8 @@ const STATE_INFO = {
   done: { name: 'Tamamlandı', tone: 'ok', icon: 'CheckCircle2' },
   active: { name: 'Şu anki aşama', tone: 'accent', icon: 'Target' },
   next: { name: 'Sıradaki', tone: 'hl', icon: 'ArrowDownCircle' },
-  locked: { name: 'İleri aşama', tone: 'soft', icon: 'Lock' }
+  locked: { name: 'İleri aşama', tone: 'soft', icon: 'Lock' },
+  skipped: { name: 'Seviyenin altında · atlandı', tone: 'soft', icon: 'SkipForward' }
 };
 
 export const Roadmap = ({ data, update, go, toast }) => {
@@ -68,7 +69,8 @@ export const Roadmap = ({ data, update, go, toast }) => {
           <div>
             <div className="text-[13px] font-semibold text-mute">Genel ilerleme</div>
             <div className="font-display font-extrabold text-[44px] leading-none">%{rm.pct}</div>
-            <div className="text-[14px] text-mute mt-1">{rm.doneTasks}/{rm.totalTasks} görev · {rm.stages.filter(s => s.complete).length}/{rm.stages.length} aşama tamamlandı{data.roadmap?.startedAt ? ` · başlangıç ${fmtDate(data.roadmap.startedAt)}` : ''}</div>
+            <div className="text-[14px] text-mute mt-1">{rm.doneTasks}/{rm.totalTasks} görev · {rm.stages.filter(s => s.complete).length}/{rm.stages.length - rm.stages.filter(s => s.state === 'skipped').length} aşama tamamlandı{data.roadmap?.startedAt ? ` · başlangıç ${fmtDate(data.roadmap.startedAt)}` : ''}</div>
+            {rm.startStage > 0 && <div className="text-[13px] text-mute mt-1">Başlangıç seviyen {data.profile?.level}: 1–{rm.startStage}. aşamalar atlandı (istersen yine de açıp yapabilirsin). <button className="underline hover:text-ink" onClick={() => go('settings')}>Seviyeyi değiştir</button></div>}
           </div>
           {!rm.allDone && active && <Pill tone="accent"><Ic n="Target" size={14} />Aşama {active.n} · {active.level}</Pill>}
           {rm.allDone && <Pill tone="ok"><Ic n="Trophy" size={14} />Tüm aşamalar tamamlandı</Pill>}
@@ -104,7 +106,7 @@ export const Roadmap = ({ data, update, go, toast }) => {
         {rm.stages.map(s => {
           const st = STATE_INFO[s.state];
           const isOpen = !!open[s.id];
-          const dim = s.state === 'locked';
+          const dim = s.state === 'locked' || s.state === 'skipped';
           return (
             <li key={s.id} id={`stage-${s.id}`} className="scroll-mt-24">
               <Card className={`overflow-hidden ${s.state === 'active' ? 'border-accent' : ''} ${dim ? 'bg-soft/40' : ''}`}>
