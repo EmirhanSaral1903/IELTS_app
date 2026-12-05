@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "icons": "node scripts/gen-icons.cjs",
-    "validate": "node scripts/validate-grammar.mjs"
+    "validate": "node scripts/validate-grammar.mjs",
+    "validate:content": "node scripts/validate-content.mjs"
   },
   "dependencies": {
     "lucide-react": "0.263.1",

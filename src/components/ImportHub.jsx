@@ -1,7 +1,7 @@
 /* ImportHub.jsx — IELTS Hazırlık Masası */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { BUILTIN_READING, SCHEMA_DOC, SCHEMA_EXAMPLE, LLM_PROMPT } from '../data/practice.js';
-import { GRADED_READING } from '../data/reading-graded.js';
+import { SCHEMA_DOC, SCHEMA_EXAMPLE, LLM_PROMPT } from '../data/practice.js';
+import { ALL_READING } from '../data/reading/index.js';
 import { todayStr, uid, Ic, Btn, Card, H2, Pill, Empty, copyText } from '../lib/core.jsx';
 import { TAGS } from './VocabBook.jsx';
 import { SubTabs } from './StudyNotes.jsx';
@@ -55,7 +55,7 @@ export const mergeItems = (d, ok) => {
   return { ...d, custom, vocab };
 };
 
-export const BUILTIN_IDS = new Set([...BUILTIN_READING, ...GRADED_READING].map(x => x.id));
+export const BUILTIN_IDS = new Set(ALL_READING.map(x => x.id));
 
 /* JSON metnini çözümler ve her öğeyi doğrular */
 export const parseItems = (raw) => {

@@ -24,7 +24,9 @@ Sunucu veya veritabanı yok: her kullanıcının verisi **kendi tarayıcısını
   - **Test motoru**: seviye/konu seçimi; 5–30 soru veya tümü; karışık, çözülmemiş ya da yanlış modları; anında kontrol ve açıklamalar.
   - **İstatistikler**: doğru/yanlış sayıları ve başarı yüzdesi (genel, seviye, konu), zayıf konular, 14 günlük aktivite, son testler, Yanlışlarım listesi.
 - **Reading Lab**:
-  - A2'den başlayan kademeli pasajlar ve tam uzunlukta Academic pasajlar.
+  - A1–C2 her seviyede 20 metin (toplam 120). Metin uzunluğu ve soru sayısı seviyeyle artar: A1 ≈110 kelime / 6 soru, C2 ≈500 kelime / 13 soru.
+  - Soru tipleri: TRUE/FALSE/NOT GIVEN, YES/NO/NOT GIVEN, çoktan seçmeli, cümle tamamlama, paragraf eşleştirme.
+  - Seviye çipleri (çözülen/toplam sayısıyla), "Rastgele" düğmesi (önce çözülmemiş metinler) ve en iyi skor işaretleri.
   - Pasaja göre zamanlayıcı, cevap kontrolü, açıklamalar, kelime defterine ekleme.
   - Sonuç geçmişi, band hesaplayıcı ve strateji notları.
 - **Writing Sınavı** (bilgisayarda IELTS formatı):
@@ -33,6 +35,7 @@ Sunucu veya veritabanı yok: her kullanıcının verisi **kendi tarayıcısını
   - Alt gezinmeyle Task 1 ↔ Task 2 arasında tek tıkla geçilir ve iki metin aynı oturumda gönderilir.
   - Kalan süre uyarıları; süre bitince otomatik teslim.
   - Sayfa yenilense de sınav kaldığı yerden devam eder.
+  - Her seviyede (A1–C2) 10 Task 1 + 10 Task 2 sorusu (toplam 120). Seviye filtresi ve "Rastgele" seçim (önce yazılmamış sorular).
   - Task 1 için SVG çizgi, sütun ve pasta grafikleri, tablo ve süreç diyagramı.
   - Sınav sonrası:
     - kelime sayıları (min 150/250) ve görev başına harcanan süre
@@ -65,6 +68,7 @@ npm run dev       # http://localhost:5173
 npm run build     # üretim çıktısı: dist/
 npm run preview   # dist/ klasörünü yerelde sunar
 npm run validate  # grammar içeriğinin yapısını doğrular
+npm run validate:content  # reading ve writing bankalarını doğrular (seviye başına sayılar, cevaplar, grafik verileri)
 npm run icons     # src/lib/icons.js dosyasını kullanılan ikonlara göre yeniden üretir
 ```
 
@@ -79,6 +83,7 @@ public/favicon.svg
 scripts/
   gen-icons.cjs            Kaynakta geçen lucide ikonlarından src/lib/icons.js üretir
   validate-grammar.mjs     Her konunun zengin anlatım katmanını kontrol eder
+  validate-content.mjs     Reading/Writing bankaları: 20 metin ve 10+10 soru/seviye, cevap anahtarı, boşluk kelime sınırı, grafik tutarlılığı
 src/
   main.jsx                 React giriş noktası
   App.jsx                  Üst bar, gezinme, hash tabanlı yönlendirme, sekmeler arası senkron
@@ -91,8 +96,10 @@ src/
     icons.js               Kullanılan lucide ikonları (üretilmiş dosya)
   data/
     roadmap.js             10 aşamalı görev planı
-    writing.js             Task 1 grafik verileri, Task 2 soruları, süre modları, band tanımları
-    reading-graded.js      A2–B2 kademeli reading pasajları
+    writing.js             Task 1/Task 2 sorularının birleşimi (seviyeli), süre modları, band tanımları
+    writing-bank.js        Seviyelere göre ek Task 1 grafikleri ve Task 2 soruları
+    reading/               Seviyeli reading bankası: build.js (kısa yazım → şema), a1…c2b.js, index.js (ALL_READING)
+    reading-graded.js      A2–B2 kademeli reading pasajları (eski)
     practice.js            Academic reading pasajları, band tabloları, JSON şeması, LLM istemi
     study.js               Writing, Reading ve Grammar strateji notları
     grammar/a1.js … c2.js  Konular, tablolar, örnekler ve sorular

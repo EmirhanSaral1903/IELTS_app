@@ -164,7 +164,7 @@ export const PieCharts = ({ chart }) => {
       <Legend items={names} />
       <div className="scroll mt-2">
         <table className="w-full text-[13px] min-w-[300px]">
-          <thead><tr className="text-left text-mute"><th className="py-1">Purpose</th>{chart.pies.map(p => <th key={p.label} className="text-right">{p.label}</th>)}</tr></thead>
+          <thead><tr className="text-left text-mute"><th className="py-1">Category</th>{chart.pies.map(p => <th key={p.label} className="text-right">{p.label}</th>)}</tr></thead>
           <tbody>{names.map(nm => <tr key={nm} className="border-t border-line"><td className="py-1">{nm}</td>{chart.pies.map(p => <td key={p.label} className="text-right tabular-nums">{p.slices.find(s => s[0] === nm)?.[1]}%</td>)}</tr>)}</tbody>
         </table>
       </div>

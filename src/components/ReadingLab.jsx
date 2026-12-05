@@ -1,7 +1,7 @@
 /* ReadingLab.jsx — Reading Lab: kademeli kısa okumalar, akademik pasajlar, sonuç geçmişi, band hesaplayıcı ve strateji notları */
 import React, { useState, useEffect, useMemo } from 'react';
-import { BUILTIN_READING, READING_BANDS, toBand, scaleTo40 } from '../data/practice.js';
-import { GRADED_READING } from '../data/reading-graded.js';
+import { READING_BANDS, toBand, scaleTo40 } from '../data/practice.js';
+import { ALL_READING, READING_LEVELS } from '../data/reading/index.js';
 import { todayStr, uid, fmtDate, fmtBand, isCorrect, Ic, Btn, Card, H2, Label, Input, Select, Pill, Empty, useTimer, TimerBar } from '../lib/core.jsx';
 import { StudyNotes, SubTabs } from './StudyNotes.jsx';
 
@@ -9,6 +9,31 @@ import { StudyNotes, SubTabs } from './StudyNotes.jsx';
    ORTAK SORU SETİ BİLEŞENİ
    ========================================================= */
 export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+/* Seviye filtresi: hazır metinler A1–C2, kullanıcının eklediği metinler "Eklenen" */
+const lvOf = (s) => (s.builtin ? s.lv : 'custom');
+const allSets = (data) => [...ALL_READING, ...data.custom.filter(c => c.type === 'reading')];
+const bestPct = (log, id) => log.reduce((m, p) => (p.setId === id ? Math.max(m ?? 0, p.pct ?? Math.round(p.correct / p.total * 100)) : m), null);
+
+const LevelChips = ({ sets, value, onChange, log }) => {
+  const opts = ['all', ...READING_LEVELS, ...(sets.some(s => !s.builtin) ? ['custom'] : [])];
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Seviye filtresi">
+      {opts.map(o => {
+        const list = o === 'all' ? sets : sets.filter(s => lvOf(s) === o);
+        const done = list.filter(s => bestPct(log, s.id) != null).length;
+        const on = value === o;
+        return (
+          <button key={o} onClick={() => onChange(o)} aria-pressed={on}
+            className={`min-h-[44px] px-3 rounded-lg border text-left ${on ? 'bg-ink text-bg border-ink' : 'bg-card border-line hover:bg-soft'}`}>
+            <span className="font-bold">{o === 'all' ? 'Tümü' : o === 'custom' ? 'Eklenen' : o}</span>
+            <span className={`ml-1.5 text-[12px] tabular-nums ${on ? 'opacity-80' : 'text-mute'}`}>{done}/{list.length}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 export const QuestionSet = ({ set, answers, setAnswers, checked }) => {
   const setA = (id, v) => !checked && setAnswers(a => ({ ...a, [id]: v }));
@@ -86,9 +111,22 @@ export const ResultBanner = ({ correct, total, band, onRetry }) => (
 
 /* ---------------- READING ---------------- */
 export const ReadingPractice = ({ data, update, toast, initialId }) => {
-  const sets = [...GRADED_READING, ...BUILTIN_READING, ...data.custom.filter(c => c.type === 'reading')];
+  const sets = allSets(data);
+  const log = data.practiceLog.filter(p => p.kind === 'reading');
   const [id, setId] = useState(initialId && sets.some(s => s.id === initialId) ? initialId : sets[0]?.id);
   const set = sets.find(s => s.id === id) || sets[0];
+  const [lvl, setLvl] = useState(() => (set ? lvOf(set) : 'all'));
+  const shown = lvl === 'all' ? sets : sets.filter(s => lvOf(s) === lvl);
+  const chooseLevel = (l) => {
+    setLvl(l);
+    const list = l === 'all' ? sets : sets.filter(s => lvOf(s) === l);
+    if (list.length && !list.some(s => s.id === id)) setId((list.find(s => bestPct(log, s.id) == null) || list[0]).id);
+  };
+  const randomSet = () => {
+    const pool = shown.filter(s => s.id !== id && bestPct(log, s.id) == null);
+    const from = pool.length ? pool : shown.filter(s => s.id !== id);
+    if (from.length) setId(from[Math.floor(Math.random() * from.length)].id);
+  };
   const [answers, setAnswers] = useState({});
   const [checked, setChecked] = useState(false);
   const minutesOf = (s) => s?.minutes || 20;
@@ -124,12 +162,18 @@ export const ReadingPractice = ({ data, update, toast, initialId }) => {
 
   return (
     <div className="space-y-4">
+      <LevelChips sets={sets} value={lvl} onChange={chooseLevel} log={log} />
       <div className="flex flex-wrap items-end gap-3">
-        <div className="flex-1 min-w-[220px]"><Label htmlFor="rsel">Pasaj</Label>
+        <div className="flex-1 min-w-[220px]"><Label htmlFor="rsel">Pasaj ({shown.length})</Label>
           <Select id="rsel" className="w-full" value={set.id} onChange={e => setId(e.target.value)}>
-            {sets.map(s => <option key={s.id} value={s.id}>{s.level ? s.level.split(' · ')[0] + ' · ' : ''}{s.title}{s.builtin ? '' : ' (eklenen)'}</option>)}
+            {!shown.some(s => s.id === set.id) && <option value={set.id}>{set.title}</option>}
+            {shown.map(s => {
+              const b = bestPct(log, s.id);
+              return <option key={s.id} value={s.id}>{s.builtin ? s.lv : 'Eklenen'} · {s.title}{s.topic ? ` — ${s.topic}` : ''}{b != null ? `  ✓ %${b}` : ''}</option>;
+            })}
           </Select>
         </div>
+        <Btn onClick={randomSet} disabled={shown.length < 2}><Ic n="Shuffle" />Rastgele</Btn>
       </div>
       <Card className="p-3 sm:p-4"><TimerBar timer={timer} label={`Önerilen süre: ${minutesOf(set)} dakika${minutesOf(set) === 20 ? ' (sınavda pasaj başına)' : ''}`} /></Card>
       <div className="grid lg:grid-cols-2 gap-4 items-start">
@@ -224,7 +268,9 @@ export const ReadingBandCalculator = () => {
 /* ---------------- Sonuç geçmişi ---------------- */
 export const ReadingHistory = ({ data, update, openSet }) => {
   const log = data.practiceLog.filter(p => p.kind === 'reading').slice().reverse();
-  const sets = [...GRADED_READING, ...BUILTIN_READING, ...data.custom.filter(c => c.type === 'reading')];
+  const sets = allSets(data);
+  const [lvl, setLvl] = useState('all');
+  const solvedSets = sets.filter(s => log.some(p => p.setId === s.id) && (lvl === 'all' || lvOf(s) === lvl));
   const bestOf = (id) => {
     const rows = log.filter(p => p.setId === id);
     return rows.length ? rows.reduce((a, b) => ((b.pct ?? 0) > (a.pct ?? 0) ? b : a)) : null;
@@ -239,8 +285,10 @@ export const ReadingHistory = ({ data, update, openSet }) => {
       </div>
       <Card className="p-4 sm:p-5">
         <h3 className="font-display font-extrabold text-[22px] mb-3">Pasaj bazında en iyi sonuçlar</h3>
+        <div className="mb-3"><LevelChips sets={sets} value={lvl} onChange={setLvl} log={log} /></div>
+        {!solvedSets.length && <Empty icon="BookOpen">Bu seviyede henüz çözülmüş pasaj yok. Chip'lerdeki sayı çözülen/toplam metin sayısıdır.</Empty>}
         <ul className="divide-y divide-line">
-          {sets.map(s => {
+          {solvedSets.map(s => {
             const b = bestOf(s.id);
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 py-2.5">
@@ -282,7 +330,7 @@ export const ReadingLab = (props) => {
   ];
   return (
     <div className="space-y-4">
-      <div><H2>Reading Lab</H2><p className="text-mute">A2 kısa okumalardan tam süreli Academic pasajlara kadar kademeli metinler. Metinde kelime seçip kelime defterine gönderebilirsin.</p></div>
+      <div><H2>Reading Lab</H2><p className="text-mute">A1’den C2’ye her seviyede 20 metin: kısa başlangıç okumalarından ileri akademik pasajlara. Metinde kelime seçip kelime defterine gönderebilirsin.</p></div>
       <SubTabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'practice' && <ReadingPractice key={`${openId || 'default'}-${nonce}`} {...props} initialId={openId} />}
       {tab === 'history' && <ReadingHistory {...props} openSet={(id) => { setOpenId(id); setNonce(n => n + 1); setTab('practice'); }} />}

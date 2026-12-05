@@ -4,7 +4,7 @@
    Devam eden sınav data.writingWip içinde tutulur: sayfa yenilense de metinler ve süre kaybolmaz.
    Süre zaman damgalarından hesaplanır (elapsedBefore + şimdi − resumedAt). */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { TASK1, TASK2, EXAM_MODES, CRITERIA, DESCRIPTORS, CHECKLIST, chartToText, taskBand, writingBand } from '../../data/writing.js';
+import { TASK1, TASK2, WRITING_LEVELS, EXAM_MODES, CRITERIA, DESCRIPTORS, CHECKLIST, chartToText, taskBand, writingBand } from '../../data/writing.js';
 import { MIN_WORDS } from '../../lib/roadmap.js';
 import { todayStr, uid, fmtDate, fmtBand, wordCount, fmtTime, Ic, Btn, Card, H2, Label, Select, Pill, Empty, copyText } from '../../lib/core.jsx';
 import { StudyNotes, SubTabs } from '../StudyNotes.jsx';
@@ -28,14 +28,28 @@ const closeSegment = (wip, now) => ({ ...wip, taskTime: { ...wip.taskTime, [wip.
    ========================================================= */
 const ExamSetup = ({ onStart, data }) => {
   const [mode, setMode] = useState('full');
-  const [t1, setT1] = useState(() => pick(TASK1).id);
-  const [t2, setT2] = useState(() => pick(TASK2).id);
-  const m = MODE_BY_ID[mode];
+  const [lvl, setLvl] = useState('all');
   const used = useMemo(() => {
     const u = { 1: {}, 2: {} };
     (data.writingExams || []).forEach(e => { [1, 2].forEach(k => { if (e.tasks?.[k]) u[k][e.tasks[k].promptId] = (u[k][e.tasks[k].promptId] || 0) + 1; }); });
     return u;
   }, [data.writingExams]);
+  const listOf = (k, l) => { const all = k === 1 ? TASK1 : TASK2; return l === 'all' ? all : all.filter(t => t.level === l); };
+  /* Rastgele seçim: önce henüz yazılmamış sorular, mevcut soru hariç */
+  const pickFrom = (k, l, except) => {
+    const list = listOf(k, l).filter(t => t.id !== except);
+    const fresh = list.filter(t => !used[k][t.id]);
+    return pick(fresh.length ? fresh : list.length ? list : listOf(k, l)).id;
+  };
+  const [t1, setT1] = useState(() => pickFrom(1, 'all'));
+  const [t2, setT2] = useState(() => pickFrom(2, 'all'));
+  const m = MODE_BY_ID[mode];
+  const L1 = listOf(1, lvl), L2 = listOf(2, lvl);
+  const chooseLevel = (l) => {
+    setLvl(l);
+    if (!listOf(1, l).some(t => t.id === t1)) setT1(pickFrom(1, l));
+    if (!listOf(2, l).some(t => t.id === t2)) setT2(pickFrom(2, l));
+  };
   const p1 = T1_BY_ID[t1], p2 = T2_BY_ID[t2];
 
   return (
@@ -53,16 +67,34 @@ const ExamSetup = ({ onStart, data }) => {
         </div>
       </Card>
 
+      <Card className="p-4 sm:p-5">
+        <h3 className="font-display font-extrabold text-[22px] mb-1">Soru seviyesi</h3>
+        <p className="text-[14px] text-mute mb-3">Her seviyede 10 Task 1 + 10 Task 2 sorusu var. Alt seviyelerde konular ve grafikler daha basit; sınav biçimi ve kelime sınırları aynı. Sayılar: yazdığın / toplam soru.</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Writing seviye filtresi">
+          {['all', ...WRITING_LEVELS].map(l => {
+            const on = lvl === l;
+            const items = [...listOf(1, l).map(t => used[1][t.id]), ...listOf(2, l).map(t => used[2][t.id])];
+            return (
+              <button key={l} onClick={() => chooseLevel(l)} aria-pressed={on}
+                className={`min-h-[44px] px-3 rounded-lg border ${on ? 'bg-ink text-bg border-ink' : 'bg-card border-line hover:bg-soft'}`}>
+                <span className="font-bold">{l === 'all' ? 'Tümü' : l}</span>
+                <span className={`ml-1.5 text-[12px] tabular-nums ${on ? 'opacity-80' : 'text-mute'}`}>{items.filter(Boolean).length}/{items.length}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
       <div className="grid xl:grid-cols-2 gap-4 items-start">
         {m.tasks.includes(1) && (
           <Card className="p-4 sm:p-5">
             <div className="flex flex-wrap items-end gap-2 mb-3">
               <h3 className="font-display font-extrabold text-[22px] flex-1">2 · Task 1 sorusu</h3>
-              <Btn onClick={() => setT1(pick(TASK1.filter(t => t.id !== t1)).id)}><Ic n="Shuffle" />Rastgele</Btn>
+              <Btn onClick={() => setT1(pickFrom(1, lvl, t1))}><Ic n="Shuffle" />Rastgele</Btn>
             </div>
-            <Label htmlFor="t1sel">Grafik / veri</Label>
+            <Label htmlFor="t1sel">Grafik / veri ({L1.length})</Label>
             <Select id="t1sel" className="w-full" value={t1} onChange={e => setT1(e.target.value)}>
-              {TASK1.map(t => <option key={t.id} value={t.id}>{t.kind} · {t.title}{used[1][t.id] ? ` (${used[1][t.id]}× yazıldı)` : ''}</option>)}
+              {L1.map(t => <option key={t.id} value={t.id}>{t.level} · {t.kind} · {t.title}{used[1][t.id] ? ` (${used[1][t.id]}× yazıldı)` : ''}</option>)}
             </Select>
             <p className="serif text-[15px] mt-3 whitespace-pre-line text-mute line-clamp-3">{p1.prompt}</p>
             <div className="mt-3 pointer-events-none opacity-90 max-h-[260px] overflow-hidden"><TaskChart chart={p1.chart} /></div>
@@ -72,11 +104,11 @@ const ExamSetup = ({ onStart, data }) => {
           <Card className="p-4 sm:p-5">
             <div className="flex flex-wrap items-end gap-2 mb-3">
               <h3 className="font-display font-extrabold text-[22px] flex-1">{m.tasks.includes(1) ? '3' : '2'} · Task 2 sorusu</h3>
-              <Btn onClick={() => setT2(pick(TASK2.filter(t => t.id !== t2)).id)}><Ic n="Shuffle" />Rastgele</Btn>
+              <Btn onClick={() => setT2(pickFrom(2, lvl, t2))}><Ic n="Shuffle" />Rastgele</Btn>
             </div>
-            <Label htmlFor="t2sel">Makale sorusu</Label>
+            <Label htmlFor="t2sel">Makale sorusu ({L2.length})</Label>
             <Select id="t2sel" className="w-full" value={t2} onChange={e => setT2(e.target.value)}>
-              {TASK2.map(t => <option key={t.id} value={t.id}>{t.kind} · {t.title}{used[2][t.id] ? ` (${used[2][t.id]}× yazıldı)` : ''}</option>)}
+              {L2.map(t => <option key={t.id} value={t.id}>{t.level} · {t.kind} · {t.title}{used[2][t.id] ? ` (${used[2][t.id]}× yazıldı)` : ''}</option>)}
             </Select>
             <p className="serif text-[16px] mt-3 whitespace-pre-line">{p2.prompt}</p>
           </Card>

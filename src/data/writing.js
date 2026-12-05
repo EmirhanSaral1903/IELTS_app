@@ -10,8 +10,9 @@
    Task 2: soru metni + soru tipi
    Tüm veriler bu platform için hazırlanmış özgün alıştırma verileridir.
    ========================================================= */
+import { TASK1_BANK, TASK2_BANK } from './writing-bank.js';
 
-export const TASK1 = [
+const TASK1_BASE = [
   {
     id: 't1-line-commute', kind: 'Line graph', title: 'Commuting by mode of transport, 2000–2020',
     prompt: 'The graph below shows the percentage of commuters in a European city who used four different modes of transport to travel to work between 2000 and 2020.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant.',
@@ -98,7 +99,7 @@ export const TASK1 = [
   }
 ];
 
-export const TASK2 = [
+const TASK2_BASE = [
   { id: 't2-free-uni', kind: 'Opinion (agree/disagree)', title: 'Free university education', prompt: 'Some people believe that university education should be free for all students, regardless of their financial background.\n\nTo what extent do you agree or disagree?' },
   { id: 't2-wfh', kind: 'Discussion + opinion', title: 'Working from home', prompt: 'Some people think that working from home benefits both employees and employers, while others believe it has more negative effects.\n\nDiscuss both these views and give your own opinion.' },
   { id: 't2-tourism', kind: 'Advantages / disadvantages', title: 'International tourism', prompt: 'International tourism has grown rapidly in recent decades.\n\nDo the advantages of this development outweigh the disadvantages?' },
@@ -110,6 +111,24 @@ export const TASK2 = [
   { id: 't2-obesity', kind: 'Problem / solution', title: 'Childhood obesity', prompt: 'In many countries, the number of overweight children is increasing.\n\nWhat are the main reasons for this, and what can be done to address the problem?' },
   { id: 't2-ageing', kind: 'Positive / negative development', title: 'An ageing population', prompt: 'In many countries, the proportion of older people is steadily increasing.\n\nIs this a positive or negative development?' }
 ];
+
+/* Eski sorular için seviye ataması */
+const BASE_LEVEL = {
+  't1-line-commute': 'B1', 't1-bar-internet': 'B1',
+  't1-pie-energy': 'B2', 't1-bar-subjects': 'B2', 't1-process-paper': 'B2',
+  't1-table-water': 'C1', 't1-line-tourism': 'C1',
+  't2-wfh': 'B1', 't2-screens': 'B1', 't2-online': 'B1', 't2-obesity': 'B1',
+  't2-free-uni': 'B2', 't2-traffic': 'B2', 't2-alone': 'B2',
+  't2-tourism': 'C1', 't2-arts': 'C1', 't2-ageing': 'C1'
+};
+
+export const WRITING_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const LV_ORDER = Object.fromEntries(WRITING_LEVELS.map((l, i) => [l, i]));
+const byLevel = (a, b) => LV_ORDER[a.level] - LV_ORDER[b.level];
+
+/* Tüm sorular, seviyeye göre sıralı (her seviyede 10 Task 1 + 10 Task 2) */
+export const TASK1 = [...TASK1_BASE.map(t => ({ ...t, level: BASE_LEVEL[t.id] })), ...TASK1_BANK].sort(byLevel);
+export const TASK2 = [...TASK2_BASE.map(t => ({ ...t, level: BASE_LEVEL[t.id] })), ...TASK2_BANK].sort(byLevel);
 
 /* Sınav modları */
 export const EXAM_MODES = [
