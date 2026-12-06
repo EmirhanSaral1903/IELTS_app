@@ -50,7 +50,7 @@ const WeekBars = ({ data, goal }) => {
           {stats.map((s, i) => {
             const future = s.d > t;
             const h = s.min ? Math.max(4, s.min / max * H) : 0;
-            const label = `${DAY_NAMES[i]} ${new Date(s.d + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}: ${s.min} dk${s.cards ? ` · ${s.cards} kart` : ''}${s.mist ? ` · ${s.mist} hata tekrarı` : ''}${s.grammar ? ` · ${s.grammar} grammar sorusu` : ''}${s.reading ? ` · ${s.reading} reading` : ''}${s.writing ? ` · ${s.writing} writing` : ''}${s.speaking ? ` · ${s.speaking} speaking` : ''}`;
+            const label = `${DAY_NAMES[i]} ${new Date(s.d + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}: ${s.min} dk${s.cards ? ` · ${s.cards} kart` : ''}${s.mist ? ` · ${s.mist} hata tekrarı` : ''}${s.grammar ? ` · ${s.grammar} grammar sorusu` : ''}${s.reading ? ` · ${s.reading} reading` : ''}${s.writing ? ` · ${s.writing} writing` : ''}${s.speaking ? ` · ${s.speaking} speaking` : ''}${s.listening ? ` · ${s.listening} listening` : ''}`;
             return (
               <div key={s.d} className="relative h-full flex flex-col justify-end items-center group" title={label}>
                 {s.min > 0 && <span className="text-[11px] tabular-nums text-mute mb-0.5">{s.min}</span>}

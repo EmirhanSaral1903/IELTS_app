@@ -37,8 +37,9 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | 📝 **Tam Reading denemesi** | Gerçek sınav gibi 3 metin, tek 60 dakikalık sayaç; sonuç resmi tabloyla band'e çevrilir ve deneme grafiğine eklenebilir. |
 | ✍️ **Writing Sınavı** | Bilgisayar tabanlı IELTS arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Task 1 grafikleri, 4 kriterle öz değerlendirme. |
 | ✨ **AI Writing puanı** *(isteğe bağlı)* | Yapay zekâ (Claude ya da EVREN gibi uyumlu bir sağlayıcı) metni 4 resmi kritere göre puanlar; hataları düzeltir, kelime önerir, Band 8–9 örnek paragraf yazar. |
+| 🎧 **Listening Lab** | 2 tam test (4 bölüm, 40 soru), gerçek sınav akışı (30 sn okuma, ses bir kez, 2 dk kontrol), bölüm bölüm çalışma, konuşma metni ve band. Ses tarayıcının İngilizce sesleriyle üretilir. |
 | 🎤 **Speaking Pratiği** | Part 1, 2 (1 dk hazırlık + 2 dk konuşma) ve 3 soruları; ses kaydı, canlı yazıya dökme ve isteğe bağlı AI puanı (akıcılık, kelime, dilbilgisi). |
-| 🔁 **Hata Defteri** | Grammar ve Reading'de yanlış yaptığın sorular ile AI'ın bulduğu Writing/Speaking hataları 1 → 3 → 7 → 14 gün arayla yeniden sorulur. |
+| 🔁 **Hata Defteri** | Grammar, Reading ve Listening'de yanlış yaptığın sorular ile AI'ın bulduğu Writing/Speaking hataları 1 → 3 → 7 → 14 gün arayla yeniden sorulur. |
 | 📅 **Günlük plan** | Her gün kelime tekrarı, 15 grammar sorusu, bir Reading metni ve gerekirse Writing; 🔥 çalışma serisi ve haftalık süre hedefi. |
 | 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme ve **aralıklı tekrar** (Leitner): bildiğin kartlar 1 → 3 → 7 → 14 → 30 → 60 gün arayla gelir. |
 | 📱 **Uygulama olarak yükle** | PWA: telefona/bilgisayara kurulur, tam ekran açılır ve **internet olmadan da** çalışır. |
@@ -58,7 +59,9 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | C2 | ✓ | 20 · ~480 kelime · 13 soru | 10 | 10 |
 | **Toplam** | **82 konu · 470 soru** | **120 metin** | **60** | **60** |
 
-Tüm reading metinleri, grafik verileri ve sorular bu platform için yazılmış özgün alıştırma içerikleridir.
+Listening: 2 tam test · 8 bölüm · 80 soru (form/not doldurma, çoktan seçmeli, eşleştirme; Türkçe açıklamalı).
+
+Tüm reading metinleri, listening konuşmaları, grafik verileri ve sorular bu platform için yazılmış özgün alıştırma içerikleridir.
 
 ## Hızlı başlangıç
 
@@ -99,11 +102,17 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - **Bu hafta:** Pazartesi'den başlayan 7 günlük çubuk grafik; kesikli çizgi günlük hedefin.
 
 ### 🔁 Hata Defteri
-- Grammar testinde ya da Reading'de (tek metin veya tam deneme) yanlış/boş bırakılan her soru deftere eklenir; aynı soru bir kez tutulur.
+- Grammar testinde, Reading'de ya da Listening'de (tek metin/bölüm veya tam deneme) yanlış/boş bırakılan her soru deftere eklenir; aynı soru bir kez tutulur.
 - İlk tekrar ertesi gün. Doğru bildikçe 3, 7, 14 gün sonra; **art arda 4 doğruda öğrenildi** sayılır. Yanlış yaparsan ertesi gün yeniden gelir.
-- Reading sorularında ilgili metin tek tıkla açılır; Grammar cevapları istatistiklere de işlenir.
+- Reading sorularında ilgili metin, Listening sorularında konuşma metni tek tıkla açılır; Grammar cevapları istatistiklere de işlenir.
 - Bugünün planında zamanı gelen hatalar için ayrı bir görev çıkar.
 - **AI hataları:** Writing ya da Speaking AI değerlendirmesindeki hatalı cümleler *Hata Defteri’ne ekle* ile deftere girer. Tekrarda hatalı cümle gösterilir; düzeltip doğru hâliyle karşılaştırırsın (birebir aynıysa otomatik doğru sayılır, değilse kendin değerlendirirsin). AI’ın önerdiği ifadeler de *Kelime Defteri’ne ekle* ile kart olur.
+
+### 🎧 Listening Lab
+- **Tam test:** gerçek sınav gibi 4 bölüm, 40 soru. Her bölümden önce 30 sn soru okuma (istersen *Hazırım* ile erken başlarsın), ses bir kez çalar ve durdurulamaz, son bölümden sonra 2 dk kontrol; süre bitince otomatik teslim. Sayfa yenilense de test kaldığın satırdan sürer.
+- **Bölüm çalış:** tek bölümü durdurup tekrar dinleyerek çöz; hız 0.8×–1.1×. Kontrolden sonra konuşma metni açılır, satıra tıklayınca oradan dinlersin.
+- **Ses:** tarayıcının konuşma sentezi (ücretsiz, anahtar gerekmez). Her konuşmacıya cinsiyetine uygun ayrı ses verilir, İngiliz (en-GB) sesler önceliklidir; en doğal sesler Edge'in “Online (Natural)” sesleridir. Cihazda İngilizce ses yoksa varsayılan ses kullanılır.
+- **Sonuç:** 40 soruluk Listening dönüşüm tablosuyla band, bölüm bazında doğru sayısı, açıklamalı cevaplar; yanlışlar Hata Defteri'ne gider.
 
 ### 🎤 Speaking Pratiği
 - **Oturumlar:** tam deneme (Part 1: 2 konu × 4 soru, Part 2 konu kartı, Part 3: 4 soru), yalnızca Part 1 ya da Part 2 + 3. 14 Part 1 konusu ve 16 konu kartı; son oturumlardaki konular tekrar edilmez.
@@ -178,8 +187,9 @@ Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** i
 | `version` | Veri modeli sürümü (2) |
 | `profile` | `name`, `targetBand`, `examDate`, `level`, `startStage` (yol haritası başlangıç aşaması), `dailyMinutes` (günlük hedef), `onboarded` |
 | `activity` | Günlük aktivite `{ 'YYYY-MM-DD': { sec, cards, mist } }`: aktif çalışma saniyesi, tekrar edilen kart ve hata sayısı (son 180 gün) |
-| `mistakes` | Hata defteri: `key` (`g:<soru>` / `r:<metin>:<soru>` / `s:<cümle>`), `kind` (`grammar` / `reading` / `sentence`), `box`, `due`, `wrong`, `reviews`, `resolved`; AI hatalarında `original`, `corrected`, `explanation`, `src` |
+| `mistakes` | Hata defteri: `key` (`g:<soru>` / `r:<metin>:<soru>` / `l:<bölüm>:<soru>` / `s:<cümle>`), `kind` (`grammar` / `reading` / `listening` / `sentence`), `box`, `due`, `wrong`, `reviews`, `resolved`; AI hatalarında `original`, `corrected`, `explanation`, `src` |
 | `speakingSessions`, `speakingWip` | Speaking oturumları (soru kimlikleri, yazıya dökülen cevaplar, süreler; puanlandıysa `ai`) ve devam eden oturum |
+| `listeningResults`, `listeningWip` | Listening sonuçları (tam test ya da tek bölüm: cevaplar, bölüm bazında doğru, band, süre) ve devam eden tam test |
 | `readingMocks`, `readingMockWip` | Tam Reading denemeleri (metinler, cevaplar, bölüm bazında sonuç, band) ve devam eden deneme |
 | `meta` | `createdAt`, `lastBackupAt`, `backupSnoozeUntil` (yedek hatırlatıcısı) |
 | `completed` | Tamamlanan grammar konuları `{ topicId: true }` |
@@ -192,7 +202,7 @@ Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** i
 | `vocab` | Kelime kartları: `w`, `def`, `ex`, `tag`, `st` + aralıklı tekrar alanları `box` (0–6), `due`, `reviews`, `lapses`, `first`, `last` |
 | `custom` | İçe aktarılan içerik (PDF'ten gelenlerde `source` alanı) |
 
-JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden yüklemek gerekir. PDF'lerden oluşturulan notlar, testler ve kelimeler yedeğe dahildir. Eski sürümlerden kalan Listening/Speaking kayıtları ilk açılışta `migrate` ile temizlenir.
+JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden yüklemek gerekir. PDF'lerden oluşturulan notlar, testler ve kelimeler yedeğe dahildir. Çok eski sürümlerden kalan Listening/Speaking kayıtları ilk açılışta `migrate` ile temizlenir.
 </details>
 
 ## Proje yapısı
@@ -217,11 +227,12 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 │   │   ├── reading/             build.js, a1.js … c2b.js, index.js (ALL_READING)
 │   │   ├── writing.js           Task 1/2 birleşimi, sınav modları, band tanımları
 │   │   ├── writing-bank.js      Seviyeli Task 1 grafikleri ve Task 2 soruları
+│   │   ├── listening.js         Listening testleri: konuşma metinleri, sorular, band tablosu
 │   │   ├── roadmap.js           10 aşamalı görev planı
 │   │   ├── practice.js          Akademik pasajlar, band tabloları, JSON şeması
 │   │   └── study.js             Strateji notları
 │   └── components/
-│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, ReadingMock, SpeakingLab, Mistakes, AiNotebook, VocabBook, StudyNotes, Profile
+│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, ReadingMock, ListeningLab, SpeakingLab, Mistakes, AiNotebook, VocabBook, StudyNotes, Profile
 │       ├── ImportHub, PdfLibrary, Backup
 │       ├── grammar/             GrammarHub, GrammarTest, GrammarStats
 │       └── writing/             WritingLab, AiFeedback, TaskCharts

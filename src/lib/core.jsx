@@ -70,10 +70,12 @@ export const makeInitial = () => ({
   readingMocks: [],
   readingMockWip: null,
   speakingSessions: [],
-  speakingWip: null
+  speakingWip: null,
+  listeningResults: [],
+  listeningWip: null
 });
 
-/* Eski sürüm verisini yeni modele taşır (eski Listening alanları atılır) */
+/* Eski sürüm verisini yeni modele taşır (çok eski sürümün Listening alanları atılır; yeni Listening verisi listeningResults'tadır) */
 export const migrate = (d) => {
   const out = { ...d };
   delete out.tasks; delete out.wip;
@@ -86,6 +88,8 @@ export const migrate = (d) => {
   out.readingMockWip = out.readingMockWip || null;
   out.speakingSessions = Array.isArray(out.speakingSessions) ? out.speakingSessions : [];
   out.speakingWip = out.speakingWip || null;
+  out.listeningResults = Array.isArray(out.listeningResults) ? out.listeningResults : [];
+  out.listeningWip = out.listeningWip || null;
   out.custom = (out.custom || []).filter(c => c.type !== 'listening').map(c => (c.type === 'study_note' && !['writing', 'reading', 'grammar'].includes(c.section)) ? { ...c, section: 'writing' } : c);
   out.roadmap = { done: {}, startedAt: todayStr(), ...(out.roadmap || {}) };
   /* Karşılama ekranından önceki sürümde oluşmuş veri (onboarded alanı yok) mevcut kullanıcıya aittir: ekranı gösterme */

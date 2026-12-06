@@ -55,6 +55,11 @@ export const QuestionSet = ({ set, answers, setAnswers, checked, startNo = 1 }) 
         return (
           <div key={q.id}>
             {q.group && <div className="font-semibold text-[14px] text-mute mb-2 mt-1">{q.group}</div>}
+            {q.box && !q.boxInherited && (
+              <ul className="mb-3 rounded-lg border border-line bg-soft px-3 py-2 text-[15px] space-y-0.5">
+                {q.box.map(b => <li key={b} className="whitespace-pre-wrap">{b}</li>)}
+              </ul>
+            )}
             <div className={`rounded-lg border p-3 ${checked ? (ok ? 'border-ok bg-oksoft' : 'border-bad bg-badsoft') : 'border-line'}`}>
               <div className="flex gap-2">
                 <span className="font-display font-extrabold text-[18px] w-7 shrink-0">{startNo + i}</span>

@@ -71,7 +71,7 @@ export const reviewQueue = (vocab = [], newPerDay = 10) => {
 export const MISTAKE_INTERVALS = [0, 1, 3, 7, 14];
 export const MISTAKE_DONE_BOX = 4;
 export const MAX_MISTAKES = 400;
-export const mistakeKey = (kind, qid, setId) => (kind === 'grammar' ? `g:${qid}` : kind === 'sentence' ? `s:${qid}` : `r:${setId}:${qid}`);
+export const mistakeKey = (kind, qid, setId) => (kind === 'grammar' ? `g:${qid}` : kind === 'sentence' ? `s:${qid}` : kind === 'listening' ? `l:${setId}:${qid}` : `r:${setId}:${qid}`);
 
 /* Normal pratikte yanlış yapılan soruyu deftere ekle (zaten varsa kutu 1'e döner) */
 export const addMistake = (mistakes = [], { kind, qid, setId, extra }) => {
@@ -121,11 +121,12 @@ export const dayStats = (data, day) => {
   const reading = (data.practiceLog || []).filter(p => p.kind === 'reading' && p.date === day).length;
   const writing = (data.writingExams || []).filter(e => e.date === day || sameDay(e.ts)).length;
   const speaking = (data.speakingSessions || []).filter(s => s.date === day).length;
-  return { min: Math.round((a.sec || 0) / 60), sec: a.sec || 0, cards: a.cards || 0, mist: a.mist || 0, grammar, reading, writing, speaking };
+  const listening = (data.listeningResults || []).filter(r => r.date === day).length;
+  return { min: Math.round((a.sec || 0) / 60), sec: a.sec || 0, cards: a.cards || 0, mist: a.mist || 0, grammar, reading, writing, speaking, listening };
 };
 
 /* Bir gün "çalışılmış" sayılır: 5+ dk aktif süre ya da somut bir iş */
-export const isActiveDay = (s) => s.sec >= 300 || s.cards >= 10 || s.mist >= 5 || s.grammar >= 10 || s.reading > 0 || s.writing > 0 || s.speaking > 0;
+export const isActiveDay = (s) => s.sec >= 300 || s.cards >= 10 || s.mist >= 5 || s.grammar >= 10 || s.reading > 0 || s.writing > 0 || s.speaking > 0 || s.listening > 0;
 
 /* Seri: bugünden (bugün henüz çalışılmadıysa dünden) geriye ardışık aktif gün sayısı */
 export const streakOf = (data) => {

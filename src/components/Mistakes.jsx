@@ -1,20 +1,26 @@
-/* Mistakes.jsx — Hata Defteri: Grammar testlerinde ve Reading'de yanlış yapılan sorular ile AI'ın Writing/Speaking
+/* Mistakes.jsx — Hata Defteri: Grammar testlerinde, Reading'de ve Listening'de yanlış yapılan sorular ile AI'ın Writing/Speaking
    metinlerinde bulduğu hatalı cümleler aralıklı tekrarla (1 → 3 → 7 → 14 gün) yeniden sorulur; art arda 4 doğruda "öğrenildi" sayılır. */
 import React, { useState, useEffect, useRef } from 'react';
 import { QUESTION_BY_ID, TOPIC_BY_ID, checkAnswer, correctText, recordAnswer } from '../lib/grammar.js';
 import { READING_BY_ID } from '../data/reading/index.js';
+import { PART_BY_ID } from '../data/listening.js';
 import { fmtDate, isCorrect, norm, Ic, Btn, Card, H2, Label, Pill, Empty } from '../lib/core.jsx';
 import { dueMistakes, reviewMistake, addActivity, today, MISTAKE_DONE_BOX, MISTAKE_INTERVALS } from '../lib/srs.js';
 import { QuestionSet } from './ReadingLab.jsx';
 
 /* Kayıtla ilişkili soruyu bul (silinmiş içerik → null) */
 const readingSetOf = (data, id) => READING_BY_ID[id] || (data.custom || []).find(c => c.type === 'reading' && c.id === id) || null;
-export const KIND = { grammar: { name: 'Grammar', tone: 'accent' }, reading: { name: 'Reading', tone: 'hl' }, sentence: { name: 'Writing/Speaking', tone: 'ok' } };
+export const KIND = { grammar: { name: 'Grammar', tone: 'accent' }, reading: { name: 'Reading', tone: 'hl' }, listening: { name: 'Listening', tone: 'hl' }, sentence: { name: 'Writing/Speaking', tone: 'ok' } };
 export const resolveMistake = (data, m) => {
   if (m.kind === 'sentence') return m.original && m.corrected ? { q: { id: m.qid, prompt: m.original }, label: `AI geri bildirimi${m.src === 'writing' && m.srcLabel ? ` · ${m.srcLabel.replace(/^Writing\s*/, '')}` : ''}`, level: m.src === 'speaking' ? 'Speaking' : 'Writing' } : null;
   if (m.kind === 'grammar') {
     const q = QUESTION_BY_ID[m.qid];
     return q ? { q, label: TOPIC_BY_ID[q.topicId]?.t || 'Grammar', level: q.level } : null;
+  }
+  if (m.kind === 'listening') {
+    const part = PART_BY_ID[m.setId];
+    const q = part?.questions.find(x => x.id === m.qid);
+    return q ? { q, set: part, label: part.fullTitle, level: `Part ${part.n}` } : null;
   }
   const set = readingSetOf(data, m.setId);
   const q = set?.questions.find(x => x.id === m.qid);
@@ -68,13 +74,13 @@ const ReadingItem = ({ q, set, onAnswer, answered }) => {
   const [ans, setAns] = useState({});
   const [showText, setShowText] = useState(false);
   useEffect(() => { setAns({}); setShowText(false); }, [q.id, set.id]);
-  const mini = { ...set, id: `${set.id}-m`, questions: [{ ...q, group: undefined }], answerKey: { [q.id]: set.answerKey?.[q.id] }, explanations: { [q.id]: set.explanations?.[q.id] } };
+  const mini = { ...set, id: `${set.id}-m`, questions: [{ ...q, group: undefined, boxInherited: false }], answerKey: { [q.id]: set.answerKey?.[q.id] }, explanations: { [q.id]: set.explanations?.[q.id] } };
   const shown = answered ? { [q.id]: answered.given } : ans;
   return (
     <div>
       {q.group && <div className="text-[14px] text-mute mb-2">{q.group}</div>}
       <QuestionSet set={mini} answers={shown} setAnswers={setAns} checked={!!answered} />
-      <button className="mt-3 flex items-center gap-2 font-semibold min-h-[40px] text-[15px]" onClick={() => setShowText(v => !v)}><Ic n={showText ? 'ChevronUp' : 'ChevronDown'} />{showText ? 'Metni gizle' : 'Metni göster'} ({set.title})</button>
+      <button className="mt-3 flex items-center gap-2 font-semibold min-h-[40px] text-[15px]" onClick={() => setShowText(v => !v)}><Ic n={showText ? 'ChevronUp' : 'ChevronDown'} />{showText ? 'Metni gizle' : set.script ? 'Konuşma metnini göster' : 'Metni göster'} ({set.title})</button>
       {showText && <div className="passage serif text-[16px] leading-[1.7] bg-soft rounded-lg p-3 mt-1 max-h-[420px] overflow-auto">{String(set.content || '').split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}</div>}
       {!answered && <Btn kind="primary" className="mt-4" disabled={!ans[q.id]} onClick={() => onAnswer(ans[q.id], isCorrect(ans[q.id], set.answerKey?.[q.id]))}><Ic n="Check" />Kontrol et</Btn>}
     </div>
@@ -197,7 +203,7 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
 
   return (
     <div className="space-y-4">
-      <div><H2>Hata Defteri</H2><p className="text-mute max-w-[85ch]">Grammar testlerinde ve Reading’de yanlış yaptığın sorular ile AI değerlendirmesinden eklediğin Writing/Speaking hataları burada toplanır ve aralıklı tekrarla yeniden sorulur: doğru bildikçe 1 → 3 → 7 → 14 gün arayla gelir; art arda {MISTAKE_DONE_BOX} kez doğru bilince <b className="text-ink">öğrenildi</b> sayılır ve listeden düşer. Yanlış yaparsan ertesi gün tekrar gelir.</p></div>
+      <div><H2>Hata Defteri</H2><p className="text-mute max-w-[85ch]">Grammar testlerinde, Reading’de ve Listening’de yanlış yaptığın sorular ile AI değerlendirmesinden eklediğin Writing/Speaking hataları burada toplanır ve aralıklı tekrarla yeniden sorulur: doğru bildikçe 1 → 3 → 7 → 14 gün arayla gelir; art arda {MISTAKE_DONE_BOX} kez doğru bilince <b className="text-ink">öğrenildi</b> sayılır ve listeden düşer. Yanlış yaparsan ertesi gün tekrar gelir.</p></div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[['Bugün tekrar', due.length], ['Defterde', active.length], ['Writing/Speaking', active.filter(m => m.kind === 'sentence').length], ['Öğrenildi', resolved]].map(([n, v]) => (
@@ -209,7 +215,7 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
         <div className="w-12 h-12 rounded-xl bg-hl flex items-center justify-center shrink-0"><Ic n="RotateCcw" size={24} /></div>
         <div className="flex-1 min-w-[220px]">
           <h3 className="font-display font-extrabold text-[22px] leading-tight">Bugünkü hata tekrarı</h3>
-          <p className="text-[14px] text-mute">{due.length ? `${due.length} sorunun tekrar zamanı geldi.` : active.length ? 'Bugünlük tekrar yok; sıradaki sorular ileri tarihlerde.' : 'Defter boş. Grammar testi ya da Reading çözdükçe yanlışların buraya gelir; AI değerlendirmesindeki hataları da ekleyebilirsin.'}</p>
+          <p className="text-[14px] text-mute">{due.length ? `${due.length} sorunun tekrar zamanı geldi.` : active.length ? 'Bugünlük tekrar yok; sıradaki sorular ileri tarihlerde.' : 'Defter boş. Grammar, Reading ya da Listening çözdükçe yanlışların buraya gelir; AI değerlendirmesindeki hataları da ekleyebilirsin.'}</p>
         </div>
         <Btn kind="primary" disabled={!due.length} onClick={() => setSession(due.map(m => m.key))}><Ic n="Play" />{due.length ? `Tekrara başla (${due.length})` : 'Tamamlandı'}</Btn>
         {!due.length && active.length > 0 && <Btn onClick={() => setSession(active.slice(0, 20).map(m => m.key))}><Ic n="Zap" />Yine de çalış (20)</Btn>}
@@ -218,7 +224,7 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
       {active.length > 0 && (
         <Card className="overflow-hidden">
           <div className="flex flex-wrap gap-2 p-3 border-b border-line" role="group" aria-label="Tür filtresi">
-            {[['all', 'Tümü'], ['grammar', 'Grammar'], ['reading', 'Reading'], ['sentence', 'Writing/Speaking']].map(([k, n]) => (
+            {[['all', 'Tümü'], ['grammar', 'Grammar'], ['reading', 'Reading'], ['listening', 'Listening'], ['sentence', 'Writing/Speaking']].map(([k, n]) => (
               <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`rounded-lg border px-3 min-h-[40px] font-semibold text-[14px] ${filter === k ? 'border-ink bg-ink text-bg' : 'border-line hover:bg-soft'}`}>{n}</button>
             ))}
           </div>
