@@ -5,17 +5,18 @@ import React, { useState } from 'react';
 import { CRITERIA, taskBand, writingBand } from '../../data/writing.js';
 import { fmtBand, Ic, Btn, Card, Pill } from '../../lib/core.jsx';
 import { cloudEnabled, getAccessToken } from '../../lib/cloud.js';
+import { NotebookButton } from '../AiNotebook.jsx';
 
-export const requestAiScore = async (exam, targetBand) => {
+/* Sunucudaki AI puanlama fonksiyonuna (score-writing / score-speaking) istek: Supabase oturum belirteciyle */
+export const postAi = async (path, payload) => {
   const token = await getAccessToken();
   if (!token) throw new Error('AI puanlaması için bulut hesabınla giriş yap (Ayarlar → Bulut hesabı).');
-  const tasks = [1, 2].filter(t => exam.tasks[t]).map(t => ({ task: t, promptId: exam.tasks[t].promptId, text: exam.tasks[t].text || '', seconds: exam.tasks[t].seconds || 0 }));
   let res;
   try {
-    res = await fetch('/api/score-writing', {
+    res = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ tasks, targetBand, overtime: !!exam.overtime })
+      body: JSON.stringify(payload)
     });
   } catch (e) {
     throw new Error(navigator.onLine === false ? 'İnternet bağlantısı yok; bağlanınca tekrar dene.' : 'Sunucuya ulaşılamadı; tekrar dene.');
@@ -26,7 +27,12 @@ export const requestAiScore = async (exam, targetBand) => {
   return body;
 };
 
-const TaskResult = ({ t, r }) => (
+export const requestAiScore = (exam, targetBand) => postAi('/api/score-writing', {
+  tasks: [1, 2].filter(t => exam.tasks[t]).map(t => ({ task: t, promptId: exam.tasks[t].promptId, text: exam.tasks[t].text || '', seconds: exam.tasks[t].seconds || 0 })),
+  targetBand, overtime: !!exam.overtime
+});
+
+const TaskResult = ({ t, r, nb }) => (
   <div className="space-y-3">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h4 className="font-display font-extrabold text-[22px]">Task {t}</h4>
@@ -45,7 +51,7 @@ const TaskResult = ({ t, r }) => (
         <ul className="list-disc pl-5 text-[14px] space-y-0.5">{r.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul></div>
     )}
     {r.errors?.length > 0 && (
-      <div><div className="font-semibold mb-1">Önemli hatalar</div>
+      <div><div className="flex flex-wrap items-center justify-between gap-2 mb-1"><span className="font-semibold">Önemli hatalar</span>{nb && <NotebookButton kind="errors" items={r.errors} src={{ kind: 'writing', label: `Writing Task ${t}` }} {...nb} />}</div>
         <ul className="space-y-2">{r.errors.map((e, i) => (
           <li key={i} className="rounded-lg bg-soft p-2.5 text-[14px]">
             <div className="line-through decoration-bad/70 serif">{e.original}</div>
@@ -55,7 +61,7 @@ const TaskResult = ({ t, r }) => (
         ))}</ul></div>
     )}
     {r.upgrades?.length > 0 && (
-      <div><div className="font-semibold mb-1">Kelime yükseltmeleri</div>
+      <div><div className="flex flex-wrap items-center justify-between gap-2 mb-1"><span className="font-semibold">Kelime yükseltmeleri</span>{nb && <NotebookButton kind="words" items={r.upgrades} src={{ kind: 'writing', label: `Writing Task ${t}` }} {...nb} />}</div>
         <ul className="flex flex-wrap gap-1.5 text-[14px]">{r.upgrades.map((u, i) => <li key={i} className="rounded-lg border border-line px-2 py-1 serif">{u.from} <span className="text-mute">→</span> <b>{u.to}</b></li>)}</ul></div>
     )}
     {r.modelParagraph && (
@@ -65,7 +71,7 @@ const TaskResult = ({ t, r }) => (
   </div>
 );
 
-export const AiFeedback = ({ exam, update, toast, targetBand, onCopyPrompt }) => {
+export const AiFeedback = ({ data, exam, update, toast, targetBand, onCopyPrompt }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const ai = exam.ai;
@@ -122,7 +128,7 @@ export const AiFeedback = ({ exam, update, toast, targetBand, onCopyPrompt }) =>
             </div>
           )}
           <div className={`grid gap-5 ${tasks.length > 1 ? 'xl:grid-cols-2' : ''}`}>
-            {tasks.filter(t => ai.tasks[t]).map(t => <TaskResult key={t} t={t} r={ai.tasks[t]} />)}
+            {tasks.filter(t => ai.tasks[t]).map(t => <TaskResult key={t} t={t} r={ai.tasks[t]} nb={data ? { data, update, toast } : null} />)}
           </div>
           {ai.nextSteps?.length > 0 && (
             <div><div className="font-semibold mb-1">Hedef banda ({fmtBand(targetBand)}) için sonraki adımlar</div>

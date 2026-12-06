@@ -11,7 +11,7 @@ const dueText = (v) => { const t = today(); if (v.box === 0) return 'henüz çal
    ========================================================= */
 /* ---------------- KELİME DEFTERİ ---------------- */
 export const STATUS = { new: { name: 'Yeni', tone: 'accent' }, learning: { name: 'Öğreniliyor', tone: 'hl' }, mastered: { name: 'Ezberlendi', tone: 'ok' } };
-export const TAGS = ['reading', 'writing', 'grammar', 'general'];
+export const TAGS = ['reading', 'writing', 'speaking', 'grammar', 'general'];
 
 export const VocabBook = ({ data, update, toast, startReview = false }) => {
   const [tag, setTag] = useState('all');

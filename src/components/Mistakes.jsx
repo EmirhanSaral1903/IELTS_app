@@ -1,15 +1,17 @@
-/* Mistakes.jsx — Hata Defteri: Grammar testlerinde ve Reading'de yanlış yapılan sorular
-   aralıklı tekrarla (1 → 3 → 7 → 14 gün) yeniden sorulur; art arda 4 doğruda "öğrenildi" sayılır. */
+/* Mistakes.jsx — Hata Defteri: Grammar testlerinde ve Reading'de yanlış yapılan sorular ile AI'ın Writing/Speaking
+   metinlerinde bulduğu hatalı cümleler aralıklı tekrarla (1 → 3 → 7 → 14 gün) yeniden sorulur; art arda 4 doğruda "öğrenildi" sayılır. */
 import React, { useState, useEffect, useRef } from 'react';
 import { QUESTION_BY_ID, TOPIC_BY_ID, checkAnswer, correctText, recordAnswer } from '../lib/grammar.js';
 import { READING_BY_ID } from '../data/reading/index.js';
-import { fmtDate, isCorrect, Ic, Btn, Card, H2, Label, Pill, Empty } from '../lib/core.jsx';
+import { fmtDate, isCorrect, norm, Ic, Btn, Card, H2, Label, Pill, Empty } from '../lib/core.jsx';
 import { dueMistakes, reviewMistake, addActivity, today, MISTAKE_DONE_BOX, MISTAKE_INTERVALS } from '../lib/srs.js';
 import { QuestionSet } from './ReadingLab.jsx';
 
 /* Kayıtla ilişkili soruyu bul (silinmiş içerik → null) */
 const readingSetOf = (data, id) => READING_BY_ID[id] || (data.custom || []).find(c => c.type === 'reading' && c.id === id) || null;
+export const KIND = { grammar: { name: 'Grammar', tone: 'accent' }, reading: { name: 'Reading', tone: 'hl' }, sentence: { name: 'Writing/Speaking', tone: 'ok' } };
 export const resolveMistake = (data, m) => {
+  if (m.kind === 'sentence') return m.original && m.corrected ? { q: { id: m.qid, prompt: m.original }, label: `AI geri bildirimi${m.src === 'writing' && m.srcLabel ? ` · ${m.srcLabel.replace(/^Writing\s*/, '')}` : ''}`, level: m.src === 'speaking' ? 'Speaking' : 'Writing' } : null;
   if (m.kind === 'grammar') {
     const q = QUESTION_BY_ID[m.qid];
     return q ? { q, label: TOPIC_BY_ID[q.topicId]?.t || 'Grammar', level: q.level } : null;
@@ -79,6 +81,44 @@ const ReadingItem = ({ q, set, onAnswer, answered }) => {
   );
 };
 
+/* ---------------- AI'ın bulduğu hatalı cümle ----------------
+   Kullanıcı cümleyi düzeltir → doğru hâli ve açıklama gösterilir → kendini değerlendirir (birebir aynıysa otomatik doğru). */
+const SentenceItem = ({ m, onAnswer, answered }) => {
+  const [txt, setTxt] = useState('');
+  const [shown, setShown] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => { setTxt(''); setShown(false); setTimeout(() => ref.current?.focus(), 30); }, [m.key]);
+  const given = answered ? answered.given : txt;
+  const exact = !!given && norm(given) === norm(m.corrected);
+  return (
+    <div>
+      <p className="text-[14px] text-mute mb-1">Bu cümlede hata var. Doğru hâlini yaz (ya da aklından söyle), sonra cevabı gör.</p>
+      <p className="serif text-[21px] leading-snug mb-4">{m.original}</p>
+      <Label htmlFor="mfix">Düzeltilmiş cümle</Label>
+      <textarea id="mfix" ref={ref} rows={2} spellCheck={false} disabled={shown || !!answered} value={given} onChange={e => setTxt(e.target.value)}
+        className="w-full rounded-lg border-2 border-line bg-card text-ink text-[17px] serif p-2.5" />
+      {(shown || answered) ? (
+        <div className={`mt-3 rounded-xl p-3 ${answered ? (answered.ok ? 'bg-oksoft' : 'bg-accentsoft') : 'bg-soft'}`}>
+          <div className="text-[13px] font-semibold text-mute">Doğru hâli</div>
+          <div className="serif text-[18px] font-semibold">{m.corrected}</div>
+          {m.explanation && <div className="mt-1 text-[15px]">{m.explanation}</div>}
+          {exact && <div className="mt-1 text-[14px] font-semibold text-ok">Birebir aynı yazdın ✓</div>}
+        </div>
+      ) : null}
+      {!shown && !answered && <Btn kind="primary" className="mt-4" onClick={() => { if (norm(txt) === norm(m.corrected)) onAnswer(txt, true); else setShown(true); }}><Ic n="Eye" />{txt.trim() ? 'Kontrol et' : 'Cevabı göster'}</Btn>}
+      {shown && !answered && (
+        <div className="mt-4">
+          <div className="text-[14px] font-semibold mb-2">Doğru düzeltebildin mi?</div>
+          <div className="flex flex-wrap gap-2">
+            <Btn kind="ink" onClick={() => onAnswer(txt, true)}><Ic n="Check" />Evet, doğruydu</Btn>
+            <Btn onClick={() => onAnswer(txt, false)}><Ic n="X" />Hayır / eksik</Btn>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ---------------- Tekrar oturumu ---------------- */
 const Session = ({ data, update, keys, onDone }) => {
   const [pos, setPos] = useState(0);
@@ -120,11 +160,11 @@ const Session = ({ data, update, keys, onDone }) => {
       </div>
       <Card className="p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <Pill tone={m.kind === 'grammar' ? 'accent' : 'hl'}>{m.kind === 'grammar' ? 'Grammar' : 'Reading'}</Pill>
+          <Pill tone={KIND[m.kind]?.tone}>{KIND[m.kind]?.name}</Pill>
           <Pill>{r.level}</Pill><span className="text-[14px] text-mute truncate">{r.label}</span>
           <span className="text-[13px] text-mute ml-auto">{m.wrong > 1 ? `${m.wrong} kez yanlış` : 'ilk tekrar'}</span>
         </div>
-        {m.kind === 'grammar' ? <GrammarItem q={r.q} onAnswer={answer} answered={answered} /> : <ReadingItem q={r.q} set={r.set} onAnswer={answer} answered={answered} />}
+        {m.kind === 'grammar' ? <GrammarItem q={r.q} onAnswer={answer} answered={answered} /> : m.kind === 'sentence' ? <SentenceItem m={m} onAnswer={answer} answered={answered} /> : <ReadingItem q={r.q} set={r.set} onAnswer={answer} answered={answered} />}
         {answered && (
           <div className="flex flex-wrap items-center justify-between gap-3 mt-5">
             <span className="text-[14px] text-mute">{after.resolved ? 'Art arda doğru: bu soru öğrenildi ✓' : answered.ok ? `Sonraki tekrar ${MISTAKE_INTERVALS[after.box]} gün sonra` : 'Yarın yeniden sorulacak'}</span>
@@ -157,10 +197,10 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
 
   return (
     <div className="space-y-4">
-      <div><H2>Hata Defteri</H2><p className="text-mute max-w-[85ch]">Grammar testlerinde ve Reading’de yanlış yaptığın sorular burada toplanır ve aralıklı tekrarla yeniden sorulur: doğru bildikçe 1 → 3 → 7 → 14 gün arayla gelir; art arda {MISTAKE_DONE_BOX} kez doğru bilince <b className="text-ink">öğrenildi</b> sayılır ve listeden düşer. Yanlış yaparsan ertesi gün tekrar gelir.</p></div>
+      <div><H2>Hata Defteri</H2><p className="text-mute max-w-[85ch]">Grammar testlerinde ve Reading’de yanlış yaptığın sorular ile AI değerlendirmesinden eklediğin Writing/Speaking hataları burada toplanır ve aralıklı tekrarla yeniden sorulur: doğru bildikçe 1 → 3 → 7 → 14 gün arayla gelir; art arda {MISTAKE_DONE_BOX} kez doğru bilince <b className="text-ink">öğrenildi</b> sayılır ve listeden düşer. Yanlış yaparsan ertesi gün tekrar gelir.</p></div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {[['Bugün tekrar', due.length], ['Defterde', active.length], ['Grammar', active.filter(m => m.kind === 'grammar').length], ['Öğrenildi', resolved]].map(([n, v]) => (
+        {[['Bugün tekrar', due.length], ['Defterde', active.length], ['Writing/Speaking', active.filter(m => m.kind === 'sentence').length], ['Öğrenildi', resolved]].map(([n, v]) => (
           <Card key={n} className="p-3"><div className="text-[13px] text-mute font-semibold">{n}</div><div className="font-display font-extrabold text-[30px] leading-none mt-1">{v}</div></Card>
         ))}
       </div>
@@ -169,7 +209,7 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
         <div className="w-12 h-12 rounded-xl bg-hl flex items-center justify-center shrink-0"><Ic n="RotateCcw" size={24} /></div>
         <div className="flex-1 min-w-[220px]">
           <h3 className="font-display font-extrabold text-[22px] leading-tight">Bugünkü hata tekrarı</h3>
-          <p className="text-[14px] text-mute">{due.length ? `${due.length} sorunun tekrar zamanı geldi.` : active.length ? 'Bugünlük tekrar yok; sıradaki sorular ileri tarihlerde.' : 'Defter boş. Grammar testi ya da Reading çözdükçe yanlışların buraya gelir.'}</p>
+          <p className="text-[14px] text-mute">{due.length ? `${due.length} sorunun tekrar zamanı geldi.` : active.length ? 'Bugünlük tekrar yok; sıradaki sorular ileri tarihlerde.' : 'Defter boş. Grammar testi ya da Reading çözdükçe yanlışların buraya gelir; AI değerlendirmesindeki hataları da ekleyebilirsin.'}</p>
         </div>
         <Btn kind="primary" disabled={!due.length} onClick={() => setSession(due.map(m => m.key))}><Ic n="Play" />{due.length ? `Tekrara başla (${due.length})` : 'Tamamlandı'}</Btn>
         {!due.length && active.length > 0 && <Btn onClick={() => setSession(active.slice(0, 20).map(m => m.key))}><Ic n="Zap" />Yine de çalış (20)</Btn>}
@@ -178,7 +218,7 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
       {active.length > 0 && (
         <Card className="overflow-hidden">
           <div className="flex flex-wrap gap-2 p-3 border-b border-line" role="group" aria-label="Tür filtresi">
-            {[['all', 'Tümü'], ['grammar', 'Grammar'], ['reading', 'Reading']].map(([k, n]) => (
+            {[['all', 'Tümü'], ['grammar', 'Grammar'], ['reading', 'Reading'], ['sentence', 'Writing/Speaking']].map(([k, n]) => (
               <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`rounded-lg border px-3 min-h-[40px] font-semibold text-[14px] ${filter === k ? 'border-ink bg-ink text-bg' : 'border-line hover:bg-soft'}`}>{n}</button>
             ))}
           </div>
@@ -189,7 +229,7 @@ export const MistakesPage = ({ data, update, toast, startReview = false }) => {
                 <li key={m.key} className="p-3 sm:p-4 flex flex-wrap items-start gap-3">
                   <div className="flex-1 min-w-[220px]">
                     <div className="flex flex-wrap items-center gap-2 text-[13px] text-mute">
-                      <Pill tone={m.kind === 'grammar' ? 'accent' : 'hl'}>{m.kind === 'grammar' ? 'Grammar' : 'Reading'}</Pill>
+                      <Pill tone={KIND[m.kind]?.tone}>{KIND[m.kind]?.name}</Pill>
                       <span>{r.level} · {r.label}</span>
                     </div>
                     <div className="mt-1 leading-snug line-clamp-2">{r.q.prompt}</div>

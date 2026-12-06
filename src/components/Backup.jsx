@@ -108,6 +108,8 @@ export const mergeData = (cur, inc) => {
     practiceLog: byId(cur.practiceLog, inc.practiceLog).slice(-100), vocab, activity, mistakes,
     readingMocks: byId(cur.readingMocks, inc.readingMocks).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-50),
     readingMockWip: cur.readingMockWip || null,
+    speakingSessions: byId(cur.speakingSessions, inc.speakingSessions).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-60),
+    speakingWip: cur.speakingWip || null,
     roadmap: { ...(cur.roadmap || {}), ...(inc.roadmap || {}), done: { ...(cur.roadmap?.done || {}), ...(inc.roadmap?.done || {}) }, startedAt: [cur.roadmap?.startedAt, inc.roadmap?.startedAt].filter(Boolean).sort()[0] || todayStr() },
     writingExams: byId(cur.writingExams, inc.writingExams).sort((a, b) => (a.ts || 0) - (b.ts || 0)),
     writingWip: cur.writingWip || null,

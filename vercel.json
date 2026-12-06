@@ -64,7 +64,7 @@
     }
   ],
   "functions": {
-    "api/score-writing.js": {
+    "api/score-*.js": {
       "maxDuration": 300
     }
   }

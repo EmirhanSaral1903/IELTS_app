@@ -320,7 +320,7 @@ Then:
 Write the feedback in Turkish, but keep quotations, corrections and model sentences in English.`;
 };
 
-export const ExamReview = ({ exam, update, toast, onClose, targetBand }) => {
+export const ExamReview = ({ data, exam, update, toast, onClose, targetBand }) => {
   const [openText, setOpenText] = useState({});
   const tasks = [1, 2].filter(t => exam.tasks[t]);
   const setScore = (t, crit, v) => update(d => ({
@@ -354,7 +354,7 @@ export const ExamReview = ({ exam, update, toast, onClose, targetBand }) => {
         </div>
       </Card>
 
-      <AiFeedback exam={exam} update={update} toast={toast} targetBand={targetBand} onCopyPrompt={copyAi} />
+      <AiFeedback data={data} exam={exam} update={update} toast={toast} targetBand={targetBand} onCopyPrompt={copyAi} />
 
       <div className={`grid gap-4 items-start ${tasks.length > 1 ? 'xl:grid-cols-2' : ''}`}>
         {tasks.map(t => {
@@ -442,7 +442,7 @@ const ExamHistory = ({ data, update, toast }) => {
   if (open) return (
     <div className="space-y-3">
       <button onClick={() => setOpenId(null)} className="flex items-center gap-1 text-mute hover:text-ink font-semibold min-h-[40px]"><Ic n="ChevronLeft" size={18} />Tüm kayıtlar</button>
-      <ExamReview exam={open} update={update} toast={toast} targetBand={data.profile.targetBand} />
+      <ExamReview data={data} exam={open} update={update} toast={toast} targetBand={data.profile.targetBand} />
     </div>
   );
   const banded = exams.filter(e => e.band != null);
@@ -540,7 +540,7 @@ export const WritingLab = ({ data, update, toast, wsub, setWsub }) => {
             <ExamScreen wip={wip} setWip={setWip} finish={finish} toast={toast} />
           </>
         ) : reviewExam ? (
-          <ExamReview exam={reviewExam} update={update} toast={toast} targetBand={data.profile.targetBand} onClose={() => { setWip(null); setWsub('history'); }} />
+          <ExamReview data={data} exam={reviewExam} update={update} toast={toast} targetBand={data.profile.targetBand} onClose={() => { setWip(null); setWsub('history'); }} />
         ) : <ExamSetup onStart={start} data={data} />
       )}
       {tab === 'history' && <ExamHistory data={data} update={update} toast={toast} />}

@@ -8,6 +8,7 @@ import { ReadingLab } from './components/ReadingLab.jsx';
 import { WritingLab } from './components/writing/WritingLab.jsx';
 import { VocabPage } from './components/VocabBook.jsx';
 import { MistakesPage } from './components/Mistakes.jsx';
+import { SpeakingLab } from './components/SpeakingLab.jsx';
 import { ImportHub } from './components/ImportHub.jsx';
 import { ExportModal, ImportModal, mergeData } from './components/Backup.jsx';
 import GrammarHub from './components/grammar/GrammarHub.jsx';
@@ -22,6 +23,7 @@ export const NAV = [
   { id: 'grammar', name: 'CEFR Grammar', icon: 'Languages' },
   { id: 'reading', name: 'Reading Lab', icon: 'BookOpen' },
   { id: 'writing', name: 'Writing Sınavı', icon: 'PenLine' },
+  { id: 'speaking', name: 'Speaking Pratiği', icon: 'Mic' },
   { id: 'vocab', name: 'Kelime Defteri', icon: 'BookMarked' },
   { id: 'mistakes', name: 'Hata Defteri', icon: 'AlertCircle' },
   { id: 'import', name: 'Kaynak Ekle (JSON / PDF)', icon: 'FileJson' },
@@ -157,6 +159,7 @@ export default function App() {
           {route.view === 'grammar' && <GrammarHub {...props} gsub={route.gsub || 'grammar'} setGsub={(s) => go('grammar', s)} />}
           {route.view === 'reading' && <ReadingLab {...props} initialSet={route.rset} />}
           {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
+          {route.view === 'speaking' && <SpeakingLab {...props} />}
           {route.view === 'vocab' && <VocabPage key={route.vsub || 'list'} {...props} startReview={route.vsub === 'review'} />}
           {route.view === 'mistakes' && <MistakesPage key={route.msub || 'list'} {...props} startReview={route.msub === 'review'} />}
           {route.view === 'import' && <ImportHub {...props} isub={route.isub || 'json'} />}

@@ -13,9 +13,10 @@
 
    activity[gün] = { sec: aktif çalışma saniyesi, cards: tekrar edilen kart sayısı, mist: tekrar edilen hata sayısı }
 
-   HATA DEFTERİ (mistakes[] öğeleri): yanlış yapılan grammar ve reading soruları
-     key      'g:<soruId>' ya da 'r:<pasajId>:<soruId>' (aynı soru bir kez tutulur)
-     kind     'grammar' | 'reading', qid, setId (reading için)
+   HATA DEFTERİ (mistakes[] öğeleri): yanlış yapılan grammar ve reading soruları + AI'ın bulduğu Writing/Speaking hataları
+     key      'g:<soruId>', 'r:<pasajId>:<soruId>' ya da 's:<cümleKimliği>' (aynı soru bir kez tutulur)
+     kind     'grammar' | 'reading' | 'sentence', qid, setId (reading için)
+              sentence: original, corrected, explanation, src ('writing' | 'speaking'), srcLabel — cümle kaydın içinde durur
      box/due  kelimelerle aynı mantık; aralıklar 1, 3, 7, 14 gün
      resolved art arda 4 doğru → öğrenildi (listeden düşer, istatistikte kalır)
    ========================================================= */
@@ -70,10 +71,10 @@ export const reviewQueue = (vocab = [], newPerDay = 10) => {
 export const MISTAKE_INTERVALS = [0, 1, 3, 7, 14];
 export const MISTAKE_DONE_BOX = 4;
 export const MAX_MISTAKES = 400;
-export const mistakeKey = (kind, qid, setId) => (kind === 'grammar' ? `g:${qid}` : `r:${setId}:${qid}`);
+export const mistakeKey = (kind, qid, setId) => (kind === 'grammar' ? `g:${qid}` : kind === 'sentence' ? `s:${qid}` : `r:${setId}:${qid}`);
 
 /* Normal pratikte yanlış yapılan soruyu deftere ekle (zaten varsa kutu 1'e döner) */
-export const addMistake = (mistakes = [], { kind, qid, setId }) => {
+export const addMistake = (mistakes = [], { kind, qid, setId, extra }) => {
   const key = mistakeKey(kind, qid, setId);
   const t = today();
   const i = mistakes.findIndex(m => m.key === key);
@@ -83,7 +84,7 @@ export const addMistake = (mistakes = [], { kind, qid, setId }) => {
     next[i] = { ...m, box: 1, due: plusDays(1), resolved: false, wrong: (m.wrong || 1) + 1, lastWrong: t };
     return next;
   }
-  return [...mistakes, { key, kind, qid, ...(setId ? { setId } : {}), box: 1, due: plusDays(1), added: t, lastWrong: t, wrong: 1, reviews: 0, resolved: false }].slice(-MAX_MISTAKES);
+  return [...mistakes, { key, kind, qid, ...(setId ? { setId } : {}), ...(extra || {}), box: 1, due: plusDays(1), added: t, lastWrong: t, wrong: 1, reviews: 0, resolved: false }].slice(-MAX_MISTAKES);
 };
 
 /* Hata tekrarında verilen cevap */
@@ -119,11 +120,12 @@ export const dayStats = (data, day) => {
   const grammar = (data.grammarRecent || []).filter(r => sameDay(r.ts)).length;
   const reading = (data.practiceLog || []).filter(p => p.kind === 'reading' && p.date === day).length;
   const writing = (data.writingExams || []).filter(e => e.date === day || sameDay(e.ts)).length;
-  return { min: Math.round((a.sec || 0) / 60), sec: a.sec || 0, cards: a.cards || 0, mist: a.mist || 0, grammar, reading, writing };
+  const speaking = (data.speakingSessions || []).filter(s => s.date === day).length;
+  return { min: Math.round((a.sec || 0) / 60), sec: a.sec || 0, cards: a.cards || 0, mist: a.mist || 0, grammar, reading, writing, speaking };
 };
 
 /* Bir gün "çalışılmış" sayılır: 5+ dk aktif süre ya da somut bir iş */
-export const isActiveDay = (s) => s.sec >= 300 || s.cards >= 10 || s.mist >= 5 || s.grammar >= 10 || s.reading > 0 || s.writing > 0;
+export const isActiveDay = (s) => s.sec >= 300 || s.cards >= 10 || s.mist >= 5 || s.grammar >= 10 || s.reading > 0 || s.writing > 0 || s.speaking > 0;
 
 /* Seri: bugünden (bugün henüz çalışılmadıysa dünden) geriye ardışık aktif gün sayısı */
 export const streakOf = (data) => {

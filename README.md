@@ -22,7 +22,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 - [İçerik ekleme](#içerik-ekleme)
 - [Vercel'e yayınlama](#vercele-yayınlama)
 - [Bulut senkronizasyonu (Supabase)](#bulut-senkronizasyonu-supabase)
-- [AI Writing puanlaması](#ai-writing-puanlaması)
+- [AI puanlaması (Writing ve Speaking)](#ai-puanlaması-writing-ve-speaking)
 
 ---
 
@@ -37,7 +37,8 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | 📝 **Tam Reading denemesi** | Gerçek sınav gibi 3 metin, tek 60 dakikalık sayaç; sonuç resmi tabloyla band'e çevrilir ve deneme grafiğine eklenebilir. |
 | ✍️ **Writing Sınavı** | Bilgisayar tabanlı IELTS arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Task 1 grafikleri, 4 kriterle öz değerlendirme. |
 | ✨ **AI Writing puanı** *(isteğe bağlı)* | Yapay zekâ (Claude ya da EVREN gibi uyumlu bir sağlayıcı) metni 4 resmi kritere göre puanlar; hataları düzeltir, kelime önerir, Band 8–9 örnek paragraf yazar. |
-| 🔁 **Hata Defteri** | Grammar ve Reading'de yanlış yaptığın sorular 1 → 3 → 7 → 14 gün arayla yeniden sorulur. |
+| 🎤 **Speaking Pratiği** | Part 1, 2 (1 dk hazırlık + 2 dk konuşma) ve 3 soruları; ses kaydı, canlı yazıya dökme ve isteğe bağlı AI puanı (akıcılık, kelime, dilbilgisi). |
+| 🔁 **Hata Defteri** | Grammar ve Reading'de yanlış yaptığın sorular ile AI'ın bulduğu Writing/Speaking hataları 1 → 3 → 7 → 14 gün arayla yeniden sorulur. |
 | 📅 **Günlük plan** | Her gün kelime tekrarı, 15 grammar sorusu, bir Reading metni ve gerekirse Writing; 🔥 çalışma serisi ve haftalık süre hedefi. |
 | 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme ve **aralıklı tekrar** (Leitner): bildiğin kartlar 1 → 3 → 7 → 14 → 30 → 60 gün arayla gelir. |
 | 📱 **Uygulama olarak yükle** | PWA: telefona/bilgisayara kurulur, tam ekran açılır ve **internet olmadan da** çalışır. |
@@ -102,6 +103,14 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - İlk tekrar ertesi gün. Doğru bildikçe 3, 7, 14 gün sonra; **art arda 4 doğruda öğrenildi** sayılır. Yanlış yaparsan ertesi gün yeniden gelir.
 - Reading sorularında ilgili metin tek tıkla açılır; Grammar cevapları istatistiklere de işlenir.
 - Bugünün planında zamanı gelen hatalar için ayrı bir görev çıkar.
+- **AI hataları:** Writing ya da Speaking AI değerlendirmesindeki hatalı cümleler *Hata Defteri’ne ekle* ile deftere girer. Tekrarda hatalı cümle gösterilir; düzeltip doğru hâliyle karşılaştırırsın (birebir aynıysa otomatik doğru sayılır, değilse kendin değerlendirirsin). AI’ın önerdiği ifadeler de *Kelime Defteri’ne ekle* ile kart olur.
+
+### 🎤 Speaking Pratiği
+- **Oturumlar:** tam deneme (Part 1: 2 konu × 4 soru, Part 2 konu kartı, Part 3: 4 soru), yalnızca Part 1 ya da Part 2 + 3. 14 Part 1 konusu ve 16 konu kartı; son oturumlardaki konular tekrar edilmez.
+- **Part 2:** 1 dakikalık hazırlık sayacı ve not alanı; süre bitince kayıt kendiliğinden başlar, 2 dakikada durur.
+- **Kayıt:** konuşman kaydedilir ve tarayıcının konuşma tanıma özelliğiyle canlı olarak yazıya dökülür (Chrome, Edge, Safari; Chrome’da Google sunucuları kullanılır). Ses kaydı yalnızca sayfa açıkken dinlenebilir, hiçbir yere kaydedilmez. Tanıma yoksa (ör. Firefox) ya da mikrofon izni verilmezse cevap yazılır.
+- **Sonuç:** her cevabın metni, süresi, kelime sayısı ve dakikadaki kelime hızı. Metin puanlatmadan önce düzeltilebilir.
+- **AI ile puanla** *(bulut hesabıyla giriş gerekir)*: Fluency and Coherence, Lexical Resource, Grammatical Range and Accuracy için band ve gerekçe, hatalar, daha doğal ifadeler, en zayıf cevabın Band 8–9 hâli ve 3 adım. Telaffuz metinden değerlendirilemez; bant 3 kriterin ortalamasıdır.
 
 ### 🗂️ Kelime Defteri (aralıklı tekrar)
 - Her kelime bir **kutu**da durur. *Biliyorum* → bir üst kutu, sonraki tekrar 1, 3, 7, 14, 30, 60 gün sonra. *Bilmiyorum* → kutu 1, yarın yeniden; aynı oturumda bir kez daha sorulur.
@@ -136,7 +145,7 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - **Seviye filtresi** ve önce yazılmamış soruları getiren **Rastgele** seçim.
 - Gerçek sınavdaki gibi yazım denetimi kapalı; süre bitince otomatik teslim; sayfa yenilense de kaldığın yerden devam.
 - **Sınav sonrası:** kelime sayısı (min 150/250), görev başına süre, 4 resmi kriterle (TA/TR, CC, LR, GRA) öz değerlendirme, kontrol listesi ve Writing bandı.
-- **AI ile puanla** *(bulut hesabıyla giriş gerekir)*: yapay zekâ her kriter için band ve gerekçe, güçlü yanlar, en önemli 5 hata (düzeltilmiş hâliyle), kelime yükseltmeleri, Band 8–9 örnek paragraf, süre yorumu ve hedef band için 3 adım verir. *Puanları öz-değerlendirmeye aktar* ile Writing bandına işlenir. Giriş yoksa istem kopyalanıp başka bir AI sohbetine yapıştırılabilir.
+- **AI ile puanla** *(bulut hesabıyla giriş gerekir)*: yapay zekâ her kriter için band ve gerekçe, güçlü yanlar, en önemli 5 hata (düzeltilmiş hâliyle), kelime yükseltmeleri, Band 8–9 örnek paragraf, süre yorumu ve hedef band için 3 adım verir. *Puanları öz-değerlendirmeye aktar* ile Writing bandına işlenir; hatalar Hata Defteri’ne, kelime önerileri Kelime Defteri’ne tek tıkla eklenir. Giriş yoksa istem kopyalanıp başka bir AI sohbetine yapıştırılabilir.
 
 ### 📱 Uygulama olarak yükleme (PWA) ve çevrimdışı
 - **Android / bilgisayar (Chrome, Edge):** Ayarlar → *Uygulamayı yükle* ya da adres çubuğundaki yükle simgesi.
@@ -169,7 +178,8 @@ Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** i
 | `version` | Veri modeli sürümü (2) |
 | `profile` | `name`, `targetBand`, `examDate`, `level`, `startStage` (yol haritası başlangıç aşaması), `dailyMinutes` (günlük hedef), `onboarded` |
 | `activity` | Günlük aktivite `{ 'YYYY-MM-DD': { sec, cards, mist } }`: aktif çalışma saniyesi, tekrar edilen kart ve hata sayısı (son 180 gün) |
-| `mistakes` | Hata defteri: `key` (`g:<soru>` / `r:<metin>:<soru>`), `kind`, `box`, `due`, `wrong`, `reviews`, `resolved` |
+| `mistakes` | Hata defteri: `key` (`g:<soru>` / `r:<metin>:<soru>` / `s:<cümle>`), `kind` (`grammar` / `reading` / `sentence`), `box`, `due`, `wrong`, `reviews`, `resolved`; AI hatalarında `original`, `corrected`, `explanation`, `src` |
+| `speakingSessions`, `speakingWip` | Speaking oturumları (soru kimlikleri, yazıya dökülen cevaplar, süreler; puanlandıysa `ai`) ve devam eden oturum |
 | `readingMocks`, `readingMockWip` | Tam Reading denemeleri (metinler, cevaplar, bölüm bazında sonuç, band) ve devam eden deneme |
 | `meta` | `createdAt`, `lastBackupAt`, `backupSnoozeUntil` (yedek hatırlatıcısı) |
 | `completed` | Tamamlanan grammar konuları `{ topicId: true }` |
@@ -191,6 +201,8 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 ├── index.html
 ├── vercel.json                  SPA yönlendirme, önbellek ve güvenlik başlıkları, fonksiyon süresi
 ├── api/score-writing.js         Vercel sunucu fonksiyonu: Writing metnini yapay zekâyla puanlar
+├── api/score-speaking.js        Vercel sunucu fonksiyonu: Speaking cevaplarının metnini puanlar
+├── api/_lib/ai.js               İkisinin ortak kısmı: oturum, günlük kota, sağlayıcı seçimi, hata mesajları
 ├── supabase/                    schema.sql (tüm kurulum), ai-usage.sql (yalnızca AI kota tablosu)
 ├── public/                      favicon, PWA ikonları, manifest.webmanifest, sw.js (service worker)
 ├── scripts/
@@ -209,7 +221,7 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 │   │   ├── practice.js          Akademik pasajlar, band tabloları, JSON şeması
 │   │   └── study.js             Strateji notları
 │   └── components/
-│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, ReadingMock, Mistakes, VocabBook, StudyNotes, Profile
+│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, ReadingMock, SpeakingLab, Mistakes, AiNotebook, VocabBook, StudyNotes, Profile
 │       ├── ImportHub, PdfLibrary, Backup
 │       ├── grammar/             GrammarHub, GrammarTest, GrammarStats
 │       └── writing/             WritingLab, AiFeedback, TaskCharts
@@ -339,9 +351,9 @@ Grafik kurucuları: `line`, `bar`, `pie`, `table`, `proc`. Doğrulayıcı seri u
 - Cihaz daha önce başka bir hesaba bağlıysa veriler karıştırılmaz; giriş yapılan hesabın verisi alınır.
 - Çıkış yaparken "bu cihazdaki veriyi de sil" seçeneği ortak bilgisayarlar içindir.
 
-## AI Writing puanlaması
+## AI puanlaması (Writing ve Speaking)
 
-Writing sınavından sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` fonksiyonuna gönderir; fonksiyon varsayılan olarak Anthropic API'si üzerinden **Claude Opus 5.5** ile, `ANTHROPIC_BASE_URL` ayarlanırsa Anthropic Messages API'siyle uyumlu başka bir sağlayıcıyla (ör. **EVREN**, model `glm-5.3`) puanlar. API anahtarı yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
+Writing sınavından ya da Speaking oturumundan sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` / `api/score-speaking.js` fonksiyonuna gönderir (ses gönderilmez, yalnızca yazıya dökülmüş metin). Fonksiyon varsayılan olarak Anthropic API'si üzerinden **Claude Opus 5.5** ile, `ANTHROPIC_BASE_URL` ayarlanırsa Anthropic Messages API'siyle uyumlu başka bir sağlayıcıyla (ör. **EVREN**, model `glm-5.3`) puanlar. API anahtarı yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
 
 **Kimler kullanabilir?** Yalnızca bulut hesabıyla giriş yapmış kullanıcılar (Supabase oturumu sunucuda doğrulanır). Kullanıcı başına günlük sınır vardır; istenirse yalnızca belirli e-postalara açılır. Soru metni istemciden alınmaz, uygulamanın kendi soru bankasından okunur.
 
@@ -367,4 +379,4 @@ Writing sınavından sonra **AI ile puanla** düğmesi metni sunucudaki `api/sco
 
 **EVREN / uyumlu sağlayıcı:** puanlama başına yaklaşık 5–12 bin token harcanır (günlük 25 milyonluk kotanın çok küçük bir kısmı). Bu modda JSON şema zorlaması, düşünme ayarı ve yedek model gönderilmez; çıktı biçimi talimatla istenir ve sunucu yanıttaki JSON'u ayıklar. Puan kalitesi seçilen modele bağlıdır. Metinler o sağlayıcının sunucularından geçer.
 
-Yerelde `npm run dev` bu fonksiyonu çalıştırmaz; AI puanlaması yalnızca Vercel'de (veya `vercel dev` ile) çalışır.
+Günlük sınır Writing ve Speaking puanlamaları için ortaktır. Yerelde `npm run dev` bu fonksiyonları çalıştırmaz; AI puanlaması yalnızca Vercel'de (veya `vercel dev` ile) çalışır.

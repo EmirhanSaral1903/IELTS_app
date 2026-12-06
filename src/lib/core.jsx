@@ -68,20 +68,24 @@ export const makeInitial = () => ({
   activity: {},
   mistakes: [],
   readingMocks: [],
-  readingMockWip: null
+  readingMockWip: null,
+  speakingSessions: [],
+  speakingWip: null
 });
 
-/* Eski sürüm verisini yeni modele taşır (Listening/Speaking alanları atılır) */
+/* Eski sürüm verisini yeni modele taşır (eski Listening alanları atılır) */
 export const migrate = (d) => {
   const out = { ...d };
   delete out.tasks; delete out.wip;
   out.practiceLog = (out.practiceLog || []).filter(p => p.kind === 'reading');
   out.mocks = (out.mocks || []).map(m => ({ id: m.id, date: m.date, R: m.R, W: m.W, ...(m.sample ? { sample: true } : {}) }));
-  out.vocab = (out.vocab || []).map(v => normalizeCard((v.tag === 'listening' || v.tag === 'speaking') ? { ...v, tag: 'general' } : v));
+  out.vocab = (out.vocab || []).map(v => normalizeCard(v.tag === 'listening' ? { ...v, tag: 'general' } : v));
   out.activity = out.activity && typeof out.activity === 'object' ? out.activity : {};
   out.mistakes = Array.isArray(out.mistakes) ? out.mistakes : [];
   out.readingMocks = Array.isArray(out.readingMocks) ? out.readingMocks : [];
   out.readingMockWip = out.readingMockWip || null;
+  out.speakingSessions = Array.isArray(out.speakingSessions) ? out.speakingSessions : [];
+  out.speakingWip = out.speakingWip || null;
   out.custom = (out.custom || []).filter(c => c.type !== 'listening').map(c => (c.type === 'study_note' && !['writing', 'reading', 'grammar'].includes(c.section)) ? { ...c, section: 'writing' } : c);
   out.roadmap = { done: {}, startedAt: todayStr(), ...(out.roadmap || {}) };
   /* Karşılama ekranından önceki sürümde oluşmuş veri (onboarded alanı yok) mevcut kullanıcıya aittir: ekranı gösterme */
