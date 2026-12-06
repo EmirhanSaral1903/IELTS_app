@@ -353,26 +353,32 @@ Grafik kurucuları: `line`, `bar`, `pie`, `table`, `proc`. Doğrulayıcı seri u
 
 ## AI puanlaması (Writing ve Speaking)
 
-Writing sınavından ya da Speaking oturumundan sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` / `api/score-speaking.js` fonksiyonuna gönderir (ses gönderilmez, yalnızca yazıya dökülmüş metin). Fonksiyon varsayılan olarak Anthropic API'si üzerinden **Claude Opus 5.5** ile, `ANTHROPIC_BASE_URL` ayarlanırsa Anthropic Messages API'siyle uyumlu başka bir sağlayıcıyla (ör. **EVREN**, model `glm-5.3`) puanlar. API anahtarı yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
+Writing sınavından ya da Speaking oturumundan sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` / `api/score-speaking.js` fonksiyonuna gönderir (ses gönderilmez, yalnızca yazıya dökülmüş metin). Fonksiyon varsayılan olarak Anthropic API'si üzerinden **Claude Opus 5.5** ile, `ANTHROPIC_BASE_URL` ayarlanırsa Anthropic Messages API'siyle uyumlu başka bir sağlayıcıyla (ör. **EVREN**, model `glm-5.3`) puanlar. `GEMINI_API_KEY` de tanımlıysa **Google Gemini yedek sağlayıcıdır**: ilk sağlayıcı hata verirse (ör. EVREN "model şu anda dolu") aynı istek otomatik olarak Gemini'ye gider; sonuçta puanlayan model gösterilir. API anahtarları yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
 
 **Kimler kullanabilir?** Yalnızca bulut hesabıyla giriş yapmış kullanıcılar (Supabase oturumu sunucuda doğrulanır). Kullanıcı başına günlük sınır vardır; istenirse yalnızca belirli e-postalara açılır. Soru metni istemciden alınmaz, uygulamanın kendi soru bankasından okunur.
 
 ### Kurulum
 1. **Supabase → SQL Editor:** `supabase/ai-usage.sql` dosyasının içeriğini yapıştır → **Run** (günlük kullanım sayacı tablosu ve fonksiyonu).
-2. **API anahtarı** — iki seçenek:
+2. **API anahtarı** — en az biri:
    - **Anthropic:** [console.anthropic.com](https://console.anthropic.com) → *API Keys* → *Create Key*. Hesaba kredi eklenmiş olmalı.
    - **EVREN** (uyumlu sağlayıcı): *API Anahtarları* → yeni anahtar (`evren_llm_…`). Önce kullanım şartlarını bir kez onayla (yoksa istekler `403 terms_not_accepted` döner).
+   - **Google Gemini** (yedek ya da tek sağlayıcı): [aistudio.google.com](https://aistudio.google.com) → *Get API key* → *Create API key*. Ücretsiz katmanda kart gerekmez; günlük/dakikalık istek sınırları vardır ve Google ücretsiz katmanda gönderilen metinleri ürün geliştirmede kullanabilir (faturalandırma açılınca kullanmaz). Gemini Pro / Google AI Pro aboneliği API kullanımını kapsamaz.
 3. **Vercel → Settings → Environment Variables** (Production):
 
 | Değişken | Zorunlu | Değer |
 |---|:---:|---|
-| `ANTHROPIC_API_KEY` | ✓ | `sk-ant-…` ya da `evren_llm_…` anahtarı (**Sensitive** işaretle) |
+| `ANTHROPIC_API_KEY` | ✓* | `sk-ant-…` ya da `evren_llm_…` anahtarı (**Sensitive** işaretle) |
+| `GEMINI_API_KEY` | ✓* | Google AI Studio anahtarı (**Sensitive** işaretle). Tek başına tanımlıysa yalnızca Gemini kullanılır |
+| `GEMINI_MODEL` | | Gemini model kimliği (varsayılan `gemini-3.8-flash`) |
+| `AI_PRIMARY` | | `gemini` yazılırsa önce Gemini, sonra EVREN/Anthropic denenir |
 | `ANTHROPIC_BASE_URL` | EVREN için ✓ | `https://evren-llmapi.ssyz.org.tr` (sonunda `/v1` olmadan); Anthropic için boş bırak |
 | `AI_MODEL` | | Model kimliği (varsayılan `claude-opus-5-5`; uyumlu sağlayıcıda `glm-5.3`) |
 | `AI_DAILY_LIMIT` | | Kullanıcı başına günlük puanlama sayısı (varsayılan 10) |
 | `AI_ALLOWED_EMAILS` | | Virgülle ayrılmış e-postalar; boşsa giriş yapan herkes kullanabilir |
 | `AI_EFFORT` | | `low` / `medium` / `high` (varsayılan `high`; yalnızca Anthropic) |
-| `AI_TIMEOUT_SECONDS` | | Model çağrısı için süre sınırı (varsayılan 240, en fazla 280). Aşılınca nedeni söyleyen bir hata döner; her çağrının süresi Vercel loglarına `[ai]` önekiyle yazılır |
+| `AI_TIMEOUT_SECONDS` | | Tüm sağlayıcılar için toplam süre sınırı (varsayılan 250, en fazla 280; yedek varsa ilk sağlayıcıya ~%55'i verilir). Aşılınca nedeni söyleyen bir hata döner; her çağrının süresi Vercel loglarına `[ai]` önekiyle yazılır |
+
+(*) `ANTHROPIC_API_KEY` ve `GEMINI_API_KEY`'den en az biri gerekli.
 
 4. **Deployments → Redeploy.** `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` zaten tanımlıysa fonksiyon onları da kullanır.
 
