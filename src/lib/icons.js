@@ -1,5 +1,6 @@
 /* Otomatik üretildi: node scripts/gen-icons.cjs — yalnızca uygulamada kullanılan lucide ikonları */
 export {
+  AlertCircle,
   AlertTriangle,
   Archive,
   ArrowDownCircle,
@@ -23,6 +24,7 @@ export {
   Circle,
   CircleDashed,
   ClipboardCheck,
+  ClipboardList,
   Clock,
   Cloud,
   CloudOff,
@@ -31,6 +33,7 @@ export {
   Copy,
   Download,
   Edit3,
+  Eye,
   File,
   FileJson,
   FileSearch,
@@ -80,6 +83,7 @@ export {
   Save,
   Scissors,
   Search,
+  Send,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -103,6 +107,7 @@ export {
   Upload,
   UploadCloud,
   UserCircle,
+  Zap,
   ZoomIn,
   ZoomOut
 } from 'lucide-react';

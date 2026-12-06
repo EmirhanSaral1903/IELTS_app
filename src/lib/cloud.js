@@ -240,3 +240,11 @@ export const CLOUD_STATUS = {
   offline: { text: 'Çevrimdışı · bağlantı gelince gönderilecek', tone: 'hl', icon: 'CloudOff' },
   error: { text: 'Eşitleme hatası', tone: 'accent', icon: 'AlertTriangle' }
 };
+
+/* Sunucu fonksiyonlarına (ör. AI puanlaması) kimlik göstermek için geçerli oturum belirteci */
+export const getAccessToken = async () => {
+  const c = await getClient();
+  if (!c) return null;
+  const { data } = await c.auth.getSession();
+  return data?.session?.access_token || null;
+};

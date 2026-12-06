@@ -9,6 +9,7 @@ import { MIN_WORDS } from '../../lib/roadmap.js';
 import { todayStr, uid, fmtDate, fmtBand, wordCount, fmtTime, Ic, Btn, Card, H2, Label, Select, Pill, Empty, copyText } from '../../lib/core.jsx';
 import { StudyNotes, SubTabs } from '../StudyNotes.jsx';
 import { TaskChart } from './TaskCharts.jsx';
+import { AiFeedback } from './AiFeedback.jsx';
 
 const T1_BY_ID = Object.fromEntries(TASK1.map(t => [t.id, t]));
 const T2_BY_ID = Object.fromEntries(TASK2.map(t => [t.id, t]));
@@ -348,11 +349,12 @@ export const ExamReview = ({ exam, update, toast, onClose, targetBand }) => {
             <br />{tasks.length > 1 ? 'Writing bandı = (Task 1 + 2 × Task 2) ÷ 3, en yakın 0.5’e yuvarlanır.' : 'Görev bandı = 4 kriterin ortalaması, en yakın 0.5’e yuvarlanır.'} Bant için her görevde 4 kriteri de puanla.
           </div>
           <div className="flex flex-wrap gap-2">
-            <Btn kind="primary" onClick={copyAi}><Ic n="Sparkles" />{tasks.length > 1 ? 'İki metni birlikte AI’ya puanlat' : 'AI değerlendirme promptu'}</Btn>
             {onClose && <Btn onClick={onClose} className="!bg-bg !text-ink"><Ic n="Check" />Bitti</Btn>}
           </div>
         </div>
       </Card>
+
+      <AiFeedback exam={exam} update={update} toast={toast} targetBand={targetBand} onCopyPrompt={copyAi} />
 
       <div className={`grid gap-4 items-start ${tasks.length > 1 ? 'xl:grid-cols-2' : ''}`}>
         {tasks.map(t => {
@@ -525,7 +527,7 @@ export const WritingLab = ({ data, update, toast, wsub, setWsub }) => {
 
   return (
     <div className="space-y-4">
-      <div><H2>IELTS Writing Sınav Simülatörü</H2><p className="text-mute max-w-[85ch]">Bilgisayar tabanlı (computer-delivered) IELTS Academic Writing arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Part 1 ↔ Part 2 geçişi, Task 1’de gerçek grafikler. Sınav sonunda 4 resmi kriterle öz-değerlendirme yapar ve iki metni birlikte AI’ya puanlatmak için hazır prompt alırsın.</p></div>
+      <div><H2>IELTS Writing Sınav Simülatörü</H2><p className="text-mute max-w-[85ch]">Bilgisayar tabanlı (computer-delivered) IELTS Academic Writing arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Part 1 ↔ Part 2 geçişi, Task 1’de gerçek grafikler. Sınav sonunda metnini AI’ya (Claude) puanlatabilir ya da 4 resmi kriterle kendin değerlendirebilirsin.</p></div>
       <SubTabs tabs={tabs} value={tab} onChange={setWsub} />
       {tab === 'exam' && (
         wip?.status === 'running' ? (

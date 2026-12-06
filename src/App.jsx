@@ -7,6 +7,7 @@ import { Roadmap } from './components/Roadmap.jsx';
 import { ReadingLab } from './components/ReadingLab.jsx';
 import { WritingLab } from './components/writing/WritingLab.jsx';
 import { VocabPage } from './components/VocabBook.jsx';
+import { MistakesPage } from './components/Mistakes.jsx';
 import { ImportHub } from './components/ImportHub.jsx';
 import { ExportModal, ImportModal, mergeData } from './components/Backup.jsx';
 import GrammarHub from './components/grammar/GrammarHub.jsx';
@@ -22,6 +23,7 @@ export const NAV = [
   { id: 'reading', name: 'Reading Lab', icon: 'BookOpen' },
   { id: 'writing', name: 'Writing Sınavı', icon: 'PenLine' },
   { id: 'vocab', name: 'Kelime Defteri', icon: 'BookMarked' },
+  { id: 'mistakes', name: 'Hata Defteri', icon: 'AlertCircle' },
   { id: 'import', name: 'Kaynak Ekle (JSON / PDF)', icon: 'FileJson' },
   { id: 'settings', name: 'Ayarlar', icon: 'Settings' }
 ];
@@ -32,6 +34,8 @@ export const WRITING_SUBS = ['exam', 'history', 'notes'];
    #reading, #reading-<pasajId>                    Reading Lab (isteğe bağlı açılacak pasaj)
    #writing-exam, #writing-history, #writing-notes Writing alt sayfaları
    #vocab-review                                   Kelime defteri: bugünkü tekrar
+   #mistakes-review                                Hata defteri: bugünkü tekrar
+   #reading-mock                                   Reading Lab: tam deneme
    Eski sürüm adresleri (#practice-reading, #practice-writing, #practice-vocab, #study) yeni ekranlara yönlenir. */
 export const readHash = () => {
   const h = (location.hash || '').replace('#', '');
@@ -42,6 +46,7 @@ export const readHash = () => {
   if (h.startsWith('writing-') && WRITING_SUBS.includes(h.slice(8))) return { view: 'writing', wsub: h.slice(8) };
   if (h === 'practice-vocab') return { view: 'vocab' };
   if (h === 'vocab-review') return { view: 'vocab', vsub: 'review' };
+  if (h === 'mistakes-review') return { view: 'mistakes', msub: 'review' };
   if (h === 'study') return { view: 'writing', wsub: 'notes' };
   if (h === 'import-pdf') return { view: 'import', isub: 'pdf' };
   if (NAV.some(n => n.id === h)) return { view: h };
@@ -75,6 +80,7 @@ export default function App() {
     else if (view === 'import') { next.isub = extra === 'pdf' ? 'pdf' : 'json'; h = extra === 'pdf' ? 'import-pdf' : 'import'; }
     else if (view === 'writing') { next.wsub = WRITING_SUBS.includes(extra) ? extra : 'exam'; h = 'writing-' + next.wsub; }
     else if (view === 'vocab' && extra === 'review') { next.vsub = 'review'; h = 'vocab-review'; }
+    else if (view === 'mistakes' && extra === 'review') { next.msub = 'review'; h = 'mistakes-review'; }
     setRoute(next);
     try { history.replaceState(null, '', '#' + h); } catch (e) { location.hash = h; }
     window.scrollTo({ top: 0 });
@@ -152,6 +158,7 @@ export default function App() {
           {route.view === 'reading' && <ReadingLab {...props} initialSet={route.rset} />}
           {route.view === 'writing' && <WritingLab {...props} wsub={route.wsub || 'exam'} setWsub={(s) => go('writing', s)} />}
           {route.view === 'vocab' && <VocabPage key={route.vsub || 'list'} {...props} startReview={route.vsub === 'review'} />}
+          {route.view === 'mistakes' && <MistakesPage key={route.msub || 'list'} {...props} startReview={route.msub === 'review'} />}
           {route.view === 'import' && <ImportHub {...props} isub={route.isub || 'json'} />}
           {route.view === 'settings' && <SettingsPage {...props} cloud={cloud} onBackup={() => setModal('export')} onImport={() => setModal('import')} />}
         </main>

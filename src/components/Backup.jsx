@@ -88,18 +88,26 @@ export const mergeData = (cur, inc) => {
     const a = vocab[i];
     if ((v.last || '') > (a.last || '') || ((v.last || '') === (a.last || '') && (v.reviews || 0) > (a.reviews || 0))) vocab[i] = { ...v, id: a.id };
   });
-  /* Günlük aktivite: aynı gün iki cihazda da kayıtlıysa büyük olan değer (çift saymayı önler) */
+  /* Günlük aktivite: aynı gün iki cihazda da kayıtlıysa her alanda büyük olan değer (çift saymayı önler) */
   const activity = { ...(cur.activity || {}) };
   Object.entries(inc.activity || {}).forEach(([day, x]) => {
-    const a = activity[day] || { sec: 0, cards: 0 };
-    activity[day] = { sec: Math.max(a.sec || 0, x?.sec || 0), cards: Math.max(a.cards || 0, x?.cards || 0) };
+    const a = { ...(activity[day] || {}) };
+    Object.entries(x || {}).forEach(([k, v]) => { a[k] = Math.max(Number(a[k]) || 0, Number(v) || 0); });
+    activity[day] = a;
   });
+  /* Hata defteri: aynı soru iki tarafta da varsa en son işlem görmüş kayıt kalır */
+  const stamp = (m) => [m.last || '', m.lastWrong || '', String(m.reviews || 0).padStart(5, '0')].join('|');
+  const mistakeMap = new Map();
+  [...(cur.mistakes || []), ...(inc.mistakes || [])].forEach(m => { if (m && m.key && (!mistakeMap.has(m.key) || stamp(m) > stamp(mistakeMap.get(m.key)))) mistakeMap.set(m.key, m); });
+  const mistakes = [...mistakeMap.values()];
   return {
     ...cur,
     profile: { ...cur.profile, ...(inc.profile || {}) },
     completed: { ...cur.completed, ...(inc.completed || {}) },
     mocks: byId(cur.mocks, inc.mocks), drafts: byId(cur.drafts, inc.drafts), custom: byId(cur.custom, inc.custom),
-    practiceLog: byId(cur.practiceLog, inc.practiceLog).slice(-100), vocab, activity,
+    practiceLog: byId(cur.practiceLog, inc.practiceLog).slice(-100), vocab, activity, mistakes,
+    readingMocks: byId(cur.readingMocks, inc.readingMocks).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-50),
+    readingMockWip: cur.readingMockWip || null,
     roadmap: { ...(cur.roadmap || {}), ...(inc.roadmap || {}), done: { ...(cur.roadmap?.done || {}), ...(inc.roadmap?.done || {}) }, startedAt: [cur.roadmap?.startedAt, inc.roadmap?.startedAt].filter(Boolean).sort()[0] || todayStr() },
     writingExams: byId(cur.writingExams, inc.writingExams).sort((a, b) => (a.ts || 0) - (b.ts || 0)),
     writingWip: cur.writingWip || null,

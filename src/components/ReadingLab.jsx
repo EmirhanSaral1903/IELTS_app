@@ -4,6 +4,8 @@ import { READING_BANDS, toBand, scaleTo40 } from '../data/practice.js';
 import { ALL_READING, READING_LEVELS } from '../data/reading/index.js';
 import { todayStr, uid, fmtDate, fmtBand, isCorrect, Ic, Btn, Card, H2, Label, Input, Select, Pill, Empty, useTimer, TimerBar } from '../lib/core.jsx';
 import { StudyNotes, SubTabs } from './StudyNotes.jsx';
+import { ReadingMock } from './ReadingMock.jsx';
+import { addMistake, normalizeCard } from '../lib/srs.js';
 
 /* =========================================================
    ORTAK SORU SETİ BİLEŞENİ
@@ -35,7 +37,7 @@ const LevelChips = ({ sets, value, onChange, log }) => {
   );
 };
 
-export const QuestionSet = ({ set, answers, setAnswers, checked }) => {
+export const QuestionSet = ({ set, answers, setAnswers, checked, startNo = 1 }) => {
   const setA = (id, v) => !checked && setAnswers(a => ({ ...a, [id]: v }));
   return (
     <div className="space-y-4">
@@ -55,7 +57,7 @@ export const QuestionSet = ({ set, answers, setAnswers, checked }) => {
             {q.group && <div className="font-semibold text-[14px] text-mute mb-2 mt-1">{q.group}</div>}
             <div className={`rounded-lg border p-3 ${checked ? (ok ? 'border-ok bg-oksoft' : 'border-bad bg-accentsoft') : 'border-line'}`}>
               <div className="flex gap-2">
-                <span className="font-display font-extrabold text-[18px] w-7 shrink-0">{i + 1}</span>
+                <span className="font-display font-extrabold text-[18px] w-7 shrink-0">{startNo + i}</span>
                 <div className="flex-1">
                   <div className="leading-snug">{q.prompt}</div>
                   {q.type === 'tfng' && choice(['TRUE', 'FALSE', 'NOT GIVEN'])}
@@ -147,14 +149,20 @@ export const ReadingPractice = ({ data, update, toast, initialId }) => {
   const addWord = () => {
     if (!sel) return;
     if (data.vocab.some(v => v.w.toLowerCase() === sel.toLowerCase())) { toast(`“${sel}” zaten defterde`); setSel(''); return; }
-    update(d => ({ ...d, vocab: [{ id: uid(), w: sel, def: selDef, ex: sentenceOf(sel), tag: 'reading', st: 'new', added: todayStr() }, ...d.vocab] }));
+    update(d => ({ ...d, vocab: [normalizeCard({ id: uid(), w: sel, def: selDef, ex: sentenceOf(sel), tag: 'reading', st: 'new', added: todayStr() }), ...d.vocab] }));
     toast(`“${sel}” kelime defterine eklendi`); setSel(''); window.getSelection()?.removeAllRanges();
   };
   const check = () => {
     const correct = set.questions.filter(q => isCorrect(answers[q.id], set.answerKey?.[q.id])).length;
     const band = toBand(scaleTo40(correct, set.questions.length), READING_BANDS);
     setChecked(true); timer.pause();
-    update(d => ({ ...d, practiceLog: [...d.practiceLog, { id: uid(), kind: 'reading', setId: set.id, level: set.level || 'Eklenen pasaj', title: set.title, correct, total: set.questions.length, pct: Math.round(correct / set.questions.length * 100), band, date: todayStr() }].slice(-100) }));
+    /* Yanlış (veya boş) cevaplanan sorular hata defterine */
+    const wrong = set.questions.filter(q => !isCorrect(answers[q.id], set.answerKey?.[q.id]));
+    update(d => ({
+      ...d,
+      practiceLog: [...d.practiceLog, { id: uid(), kind: 'reading', setId: set.id, level: set.level || 'Eklenen pasaj', title: set.title, correct, total: set.questions.length, pct: Math.round(correct / set.questions.length * 100), band, date: todayStr() }].slice(-100),
+      mistakes: wrong.reduce((m, q) => addMistake(m, { kind: 'reading', qid: q.id, setId: set.id }), d.mistakes || [])
+    }));
   };
   const correct = set.questions.filter(q => isCorrect(answers[q.id], set.answerKey?.[q.id])).length;
   const answered = set.questions.filter(q => answers[q.id]).length;
@@ -319,20 +327,23 @@ export const ReadingHistory = ({ data, update, openSet }) => {
 
 /* ---------------- Reading Lab kabuğu ---------------- */
 export const ReadingLab = (props) => {
-  const [tab, setTab] = useState('practice');
-  const [openId, setOpenId] = useState(props.initialSet || null);
+  const isMock = props.initialSet === 'mock';
+  const [tab, setTab] = useState(isMock || props.data.readingMockWip ? 'mock' : 'practice');
+  const [openId, setOpenId] = useState(isMock ? null : props.initialSet || null);
   const [nonce, setNonce] = useState(0);
-  useEffect(() => { if (props.initialSet) { setOpenId(props.initialSet); setTab('practice'); setNonce(n => n + 1); } }, [props.initialSet]);
+  useEffect(() => { if (props.initialSet === 'mock') setTab('mock'); else if (props.initialSet) { setOpenId(props.initialSet); setTab('practice'); setNonce(n => n + 1); } }, [props.initialSet]);
   const tabs = [
     { id: 'practice', name: 'Pasaj çöz', icon: 'BookOpen' },
+    { id: 'mock', name: 'Tam deneme (60 dk)', icon: 'ClipboardList' },
     { id: 'history', name: 'Sonuçlarım', icon: 'BarChart3' },
     { id: 'notes', name: 'Strateji notları', icon: 'Lightbulb' }
   ];
   return (
     <div className="space-y-4">
-      <div><H2>Reading Lab</H2><p className="text-mute">A1’den C2’ye her seviyede 20 metin: kısa başlangıç okumalarından ileri akademik pasajlara. Metinde kelime seçip kelime defterine gönderebilirsin.</p></div>
+      <div><H2>Reading Lab</H2><p className="text-mute">A1’den C2’ye her seviyede 20 metin: kısa başlangıç okumalarından ileri akademik pasajlara. Metinde kelime seçip kelime defterine gönderebilirsin. <b className="text-ink">Tam deneme</b> sekmesinde gerçek sınav gibi 3 metin, 60 dakika.</p></div>
       <SubTabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === 'practice' && <ReadingPractice key={`${openId || 'default'}-${nonce}`} {...props} initialId={openId} />}
+      {tab === 'mock' && <ReadingMock {...props} />}
       {tab === 'history' && <ReadingHistory {...props} openSet={(id) => { setOpenId(id); setNonce(n => n + 1); setTab('practice'); }} />}
       {tab === 'notes' && <StudyNotes {...props} sections={['reading']} />}
     </div>

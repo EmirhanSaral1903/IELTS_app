@@ -3,7 +3,8 @@
 import React from 'react';
 import { Ic, Btn, Card } from '../lib/core.jsx';
 import { ALL_READING, READING_LEVELS } from '../data/reading/index.js';
-import { reviewQueue, dayStats, isActiveDay, streakOf, weekDays, today, plusDays, dayStr } from '../lib/srs.js';
+import { reviewQueue, dueMistakes, dayStats, isActiveDay, streakOf, weekDays, today, plusDays, dayStr } from '../lib/srs.js';
+import { activeMistakes } from './Mistakes.jsx';
 import { NEW_PER_DAY } from './VocabBook.jsx';
 
 export const GRAMMAR_DAILY = 15;
@@ -49,7 +50,7 @@ const WeekBars = ({ data, goal }) => {
           {stats.map((s, i) => {
             const future = s.d > t;
             const h = s.min ? Math.max(4, s.min / max * H) : 0;
-            const label = `${DAY_NAMES[i]} ${new Date(s.d + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}: ${s.min} dk${s.cards ? ` · ${s.cards} kart` : ''}${s.grammar ? ` · ${s.grammar} grammar sorusu` : ''}${s.reading ? ` · ${s.reading} reading` : ''}${s.writing ? ` · ${s.writing} writing` : ''}`;
+            const label = `${DAY_NAMES[i]} ${new Date(s.d + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}: ${s.min} dk${s.cards ? ` · ${s.cards} kart` : ''}${s.mist ? ` · ${s.mist} hata tekrarı` : ''}${s.grammar ? ` · ${s.grammar} grammar sorusu` : ''}${s.reading ? ` · ${s.reading} reading` : ''}${s.writing ? ` · ${s.writing} writing` : ''}`;
             return (
               <div key={s.d} className="relative h-full flex flex-col justify-end items-center group" title={label}>
                 {s.min > 0 && <span className="text-[11px] tabular-nums text-mute mb-0.5">{s.min}</span>}
@@ -79,6 +80,8 @@ export const TodayCard = ({ data, go }) => {
   const vocabDone = q.all.length === 0 && (st.cards > 0 || data.vocab.length > 0);
   const nextDue = data.vocab.filter(v => v.box > 0 && v.due > t).map(v => v.due).sort()[0];
 
+  const mistakesActive = activeMistakes(data);
+  const mistakesDue = dueMistakes(mistakesActive).length;
   const reading = suggestReading(data);
   const lastWriting = (data.writingExams || []).map(e => e.date || (e.ts ? dayStr(new Date(e.ts)) : '')).filter(Boolean).sort().pop();
   const writingRecent = lastWriting && lastWriting >= plusDays(-2);
@@ -90,6 +93,12 @@ export const TodayCard = ({ data, go }) => {
       detail: q.all.length ? `${q.due.length ? `${q.due.length} kartın zamanı geldi` : ''}${q.due.length && q.fresh.length ? ' + ' : ''}${q.fresh.length ? `${q.fresh.length} yeni kart` : ''}` : st.cards ? `Bugün ${st.cards} kart tekrar ettin${nextDue ? ` · sıradaki tekrar ${new Date(nextDue + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}` : ''}` : 'Bugün tekrar edilecek kart yok',
       action: q.all.length ? `Başla (${q.all.length})` : 'Defter', onClick: () => go('vocab', q.all.length ? 'review' : undefined)
     },
+    ...((mistakesActive.length || st.mist) ? [{
+      key: 'mistakes', icon: 'AlertCircle', done: mistakesDue === 0,
+      title: 'Hata tekrarı',
+      detail: mistakesDue ? `Yanlış yaptığın ${mistakesDue} soru yeniden soruluyor` : st.mist ? `Bugün ${st.mist} hatayı tekrar ettin` : 'Bugün tekrar edilecek hata yok',
+      action: mistakesDue ? `Başla (${mistakesDue})` : 'Defter', onClick: () => go('mistakes', mistakesDue ? 'review' : undefined)
+    }] : []),
     {
       key: 'grammar', icon: 'Languages', done: st.grammar >= GRAMMAR_DAILY,
       title: `${GRAMMAR_DAILY} grammar sorusu`,

@@ -11,7 +11,13 @@
    "Biliyorum" → bir üst kutu, aralık uzar (1, 3, 7, 14, 30, 60 gün).
    "Bilmiyorum" → kutu 1'e döner, yarın tekrar sorulur.
 
-   activity[gün] = { sec: aktif çalışma saniyesi, cards: tekrar edilen kart sayısı }
+   activity[gün] = { sec: aktif çalışma saniyesi, cards: tekrar edilen kart sayısı, mist: tekrar edilen hata sayısı }
+
+   HATA DEFTERİ (mistakes[] öğeleri): yanlış yapılan grammar ve reading soruları
+     key      'g:<soruId>' ya da 'r:<pasajId>:<soruId>' (aynı soru bir kez tutulur)
+     kind     'grammar' | 'reading', qid, setId (reading için)
+     box/due  kelimelerle aynı mantık; aralıklar 1, 3, 7, 14 gün
+     resolved art arda 4 doğru → öğrenildi (listeden düşer, istatistikte kalır)
    ========================================================= */
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -60,11 +66,46 @@ export const reviewQueue = (vocab = [], newPerDay = 10) => {
   return { due, fresh, all: [...due, ...fresh], introducedToday };
 };
 
+/* ---------- hata defteri ---------- */
+export const MISTAKE_INTERVALS = [0, 1, 3, 7, 14];
+export const MISTAKE_DONE_BOX = 4;
+export const MAX_MISTAKES = 400;
+export const mistakeKey = (kind, qid, setId) => (kind === 'grammar' ? `g:${qid}` : `r:${setId}:${qid}`);
+
+/* Normal pratikte yanlış yapılan soruyu deftere ekle (zaten varsa kutu 1'e döner) */
+export const addMistake = (mistakes = [], { kind, qid, setId }) => {
+  const key = mistakeKey(kind, qid, setId);
+  const t = today();
+  const i = mistakes.findIndex(m => m.key === key);
+  if (i >= 0) {
+    const m = mistakes[i];
+    const next = [...mistakes];
+    next[i] = { ...m, box: 1, due: plusDays(1), resolved: false, wrong: (m.wrong || 1) + 1, lastWrong: t };
+    return next;
+  }
+  return [...mistakes, { key, kind, qid, ...(setId ? { setId } : {}), box: 1, due: plusDays(1), added: t, lastWrong: t, wrong: 1, reviews: 0, resolved: false }].slice(-MAX_MISTAKES);
+};
+
+/* Hata tekrarında verilen cevap */
+export const reviewMistake = (m, ok) => {
+  const t = today();
+  const box = ok ? Math.min((m.box || 1) + 1, MISTAKE_DONE_BOX) : 1;
+  const resolved = ok && box >= MISTAKE_DONE_BOX;
+  return { ...m, box, due: resolved ? m.due : plusDays(ok ? MISTAKE_INTERVALS[box] : 1), reviews: (m.reviews || 0) + 1, wrong: (m.wrong || 1) + (ok ? 0 : 1), last: t, resolved, ...(resolved ? { resolvedAt: t } : {}), ...(ok ? {} : { lastWrong: t }) };
+};
+
+export const dueMistakes = (mistakes = []) => {
+  const t = today();
+  return mistakes.filter(m => !m.resolved && m.due <= t).sort((a, b) => a.due.localeCompare(b.due) || a.box - b.box);
+};
+
 /* ---------- aktivite / seri ---------- */
 export const addActivity = (activity = {}, patch) => {
   const t = today();
   const cur = activity[t] || { sec: 0, cards: 0 };
-  const next = { ...activity, [t]: { sec: cur.sec + (patch.sec || 0), cards: cur.cards + (patch.cards || 0) } };
+  const merged = { ...cur };
+  Object.entries(patch).forEach(([k, v]) => { merged[k] = (merged[k] || 0) + (Number(v) || 0); });
+  const next = { ...activity, [t]: merged };
   /* son 180 günü tut */
   const keys = Object.keys(next).sort();
   if (keys.length > 180) keys.slice(0, keys.length - 180).forEach(k => delete next[k]);
@@ -78,11 +119,11 @@ export const dayStats = (data, day) => {
   const grammar = (data.grammarRecent || []).filter(r => sameDay(r.ts)).length;
   const reading = (data.practiceLog || []).filter(p => p.kind === 'reading' && p.date === day).length;
   const writing = (data.writingExams || []).filter(e => e.date === day || sameDay(e.ts)).length;
-  return { min: Math.round(a.sec / 60), sec: a.sec, cards: a.cards, grammar, reading, writing };
+  return { min: Math.round((a.sec || 0) / 60), sec: a.sec || 0, cards: a.cards || 0, mist: a.mist || 0, grammar, reading, writing };
 };
 
 /* Bir gün "çalışılmış" sayılır: 5+ dk aktif süre ya da somut bir iş */
-export const isActiveDay = (s) => s.sec >= 300 || s.cards >= 10 || s.grammar >= 10 || s.reading > 0 || s.writing > 0;
+export const isActiveDay = (s) => s.sec >= 300 || s.cards >= 10 || s.mist >= 5 || s.grammar >= 10 || s.reading > 0 || s.writing > 0;
 
 /* Seri: bugünden (bugün henüz çalışılmadıysa dünden) geriye ardışık aktif gün sayısı */
 export const streakOf = (data) => {

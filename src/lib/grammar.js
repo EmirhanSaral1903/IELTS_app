@@ -18,6 +18,7 @@ import { RICH_B1 } from '../data/grammar/rich/b1.js';
 import { RICH_B2 } from '../data/grammar/rich/b2.js';
 import { RICH_C1 } from '../data/grammar/rich/c1.js';
 import { RICH_C2 } from '../data/grammar/rich/c2.js';
+import { addMistake } from './srs.js';
 
 /* Zengin anlatım katmanı (lg, wn, f, x, c, mx) konu id'sine göre temel konuya eklenir */
 export const RICH = { ...RICH_A1, ...RICH_A2, ...RICH_B1, ...RICH_B2, ...RICH_C1, ...RICH_C2 };
@@ -81,13 +82,15 @@ export const buildPool = (stats, topicIds, mode = 'all') => {
 };
 
 /* Bir cevabı kaydet (saf fonksiyon: yeni data döndürür) */
-export const recordAnswer = (data, q, ok, given) => {
+/* opts.noMistake: hata defteri tekrarında çağrılırken defteri ayrıca güncelleme */
+export const recordAnswer = (data, q, ok, given, opts = {}) => {
   const prev = data.grammarStats?.[q.id] || { a: 0, c: 0 };
   const ts = Date.now();
   return {
     ...data,
     grammarStats: { ...(data.grammarStats || {}), [q.id]: { a: prev.a + 1, c: prev.c + (ok ? 1 : 0), l: ok, la: given == null ? '' : String(given), ts } },
-    grammarRecent: [...(data.grammarRecent || []), { q: q.id, ok, ts }].slice(-300)
+    grammarRecent: [...(data.grammarRecent || []), { q: q.id, ok, ts }].slice(-300),
+    ...(!ok && !opts.noMistake ? { mistakes: addMistake(data.mistakes, { kind: 'grammar', qid: q.id }) } : {})
   };
 };
 

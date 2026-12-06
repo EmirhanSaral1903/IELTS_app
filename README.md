@@ -22,6 +22,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 - [İçerik ekleme](#içerik-ekleme)
 - [Vercel'e yayınlama](#vercele-yayınlama)
 - [Bulut senkronizasyonu (Supabase)](#bulut-senkronizasyonu-supabase)
+- [AI Writing puanlaması (Claude)](#ai-writing-puanlaması-claude)
 
 ---
 
@@ -33,7 +34,10 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | 🗺️ **Yol haritası** | 10 aşamalı plan (A1 → Band 8+). Görevlerin çoğu senin verinden otomatik tamamlanır. |
 | 📐 **CEFR Grammar** | A1–C2 arası 82 konu: formüller, tablolar, bağlamlı örnekler, karşılaştırmalar, sık hatalar ve test motoru. |
 | 📖 **Reading Lab** | Her seviyede 20 metin. IELTS soru tipleri, zamanlayıcı, açıklamalı cevaplar ve band tahmini. |
+| 📝 **Tam Reading denemesi** | Gerçek sınav gibi 3 metin, tek 60 dakikalık sayaç; sonuç resmi tabloyla band'e çevrilir ve deneme grafiğine eklenebilir. |
 | ✍️ **Writing Sınavı** | Bilgisayar tabanlı IELTS arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Task 1 grafikleri, 4 kriterle öz değerlendirme. |
+| ✨ **AI Writing puanı** *(isteğe bağlı)* | Claude metni 4 resmi kritere göre puanlar; hataları düzeltir, kelime önerir, Band 8–9 örnek paragraf yazar. |
+| 🔁 **Hata Defteri** | Grammar ve Reading'de yanlış yaptığın sorular 1 → 3 → 7 → 14 gün arayla yeniden sorulur. |
 | 📅 **Günlük plan** | Her gün kelime tekrarı, 15 grammar sorusu, bir Reading metni ve gerekirse Writing; 🔥 çalışma serisi ve haftalık süre hedefi. |
 | 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme ve **aralıklı tekrar** (Leitner): bildiğin kartlar 1 → 3 → 7 → 14 → 30 → 60 gün arayla gelir. |
 | 📱 **Uygulama olarak yükle** | PWA: telefona/bilgisayara kurulur, tam ekran açılır ve **internet olmadan da** çalışır. |
@@ -93,6 +97,12 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - **🔥 Seri:** 5+ dakika çalıştığın ya da bir iş bitirdiğin (10 kart, 10 grammar sorusu, bir Reading veya Writing) ardışık günler.
 - **Bu hafta:** Pazartesi'den başlayan 7 günlük çubuk grafik; kesikli çizgi günlük hedefin.
 
+### 🔁 Hata Defteri
+- Grammar testinde ya da Reading'de (tek metin veya tam deneme) yanlış/boş bırakılan her soru deftere eklenir; aynı soru bir kez tutulur.
+- İlk tekrar ertesi gün. Doğru bildikçe 3, 7, 14 gün sonra; **art arda 4 doğruda öğrenildi** sayılır. Yanlış yaparsan ertesi gün yeniden gelir.
+- Reading sorularında ilgili metin tek tıkla açılır; Grammar cevapları istatistiklere de işlenir.
+- Bugünün planında zamanı gelen hatalar için ayrı bir görev çıkar.
+
 ### 🗂️ Kelime Defteri (aralıklı tekrar)
 - Her kelime bir **kutu**da durur. *Biliyorum* → bir üst kutu, sonraki tekrar 1, 3, 7, 14, 30, 60 gün sonra. *Bilmiyorum* → kutu 1, yarın yeniden; aynı oturumda bir kez daha sorulur.
 - 4. kutuya (14 gün) ulaşan kelime **Ezberlendi** sayılır; yol haritasındaki kelime görevleri buna bakar.
@@ -117,6 +127,7 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - Seviyeye uygun süre, cevap kontrolü, her soru için Türkçe açıklama.
 - Metinde kelime seç → kelime defterine, geçtiği cümleyle birlikte eklenir.
 - Sonuç geçmişi, 40 soruya ölçeklenmiş band tahmini ve strateji notları.
+- **Tam deneme (60 dk):** 3 metin, tek sayaç, metinler arasında serbest geçiş. Kademeli (B2 → C1 → C2, ≈35 soru) ya da tek seviye (B1/B2/C1/C2) seçilir; önce çözülmemiş metinler gelir. Cevaplar sınav sonunda gösterilir, doğru sayısı 40'a ölçeklenip resmi dönüşüm tablosuyla band hesaplanır. Sayfa yenilense de devam eder, süre dolunca otomatik teslim edilir. Sonuç tek tıkla Dashboard'daki deneme skorlarına eklenir (Writing için son sınav bandı önerilir).
 
 ### ✍️ Writing Sınavı
 - **Bölünmüş ekran:** solda soru ve grafik, sağda editör; ayırıcı sürüklenebilir.
@@ -124,7 +135,8 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - **Task 1 görselleri:** çizgi, sütun ve pasta grafikleri, tablo ve süreç diyagramı (SVG, açık/koyu tema).
 - **Seviye filtresi** ve önce yazılmamış soruları getiren **Rastgele** seçim.
 - Gerçek sınavdaki gibi yazım denetimi kapalı; süre bitince otomatik teslim; sayfa yenilense de kaldığın yerden devam.
-- **Sınav sonrası:** kelime sayısı (min 150/250), görev başına süre, 4 resmi kriterle (TA/TR, CC, LR, GRA) öz değerlendirme, kontrol listesi, Writing bandı ve iki metni birlikte puanlatan hazır AI istemi.
+- **Sınav sonrası:** kelime sayısı (min 150/250), görev başına süre, 4 resmi kriterle (TA/TR, CC, LR, GRA) öz değerlendirme, kontrol listesi ve Writing bandı.
+- **AI ile puanla** *(bulut hesabıyla giriş gerekir)*: Claude her kriter için band ve gerekçe, güçlü yanlar, en önemli 5 hata (düzeltilmiş hâliyle), kelime yükseltmeleri, Band 8–9 örnek paragraf, süre yorumu ve hedef band için 3 adım verir. *Puanları öz-değerlendirmeye aktar* ile Writing bandına işlenir. Giriş yoksa istem kopyalanıp başka bir AI sohbetine yapıştırılabilir.
 
 ### 📱 Uygulama olarak yükleme (PWA) ve çevrimdışı
 - **Android / bilgisayar (Chrome, Edge):** Ayarlar → *Uygulamayı yükle* ya da adres çubuğundaki yükle simgesi.
@@ -156,12 +168,14 @@ Verinin kaybolmaması için: ilk kurulumda tarayıcıdan **kalıcı depolama** i
 |---|---|
 | `version` | Veri modeli sürümü (2) |
 | `profile` | `name`, `targetBand`, `examDate`, `level`, `startStage` (yol haritası başlangıç aşaması), `dailyMinutes` (günlük hedef), `onboarded` |
-| `activity` | Günlük aktivite `{ 'YYYY-MM-DD': { sec, cards } }`: aktif çalışma saniyesi ve tekrar edilen kart sayısı (son 180 gün) |
+| `activity` | Günlük aktivite `{ 'YYYY-MM-DD': { sec, cards, mist } }`: aktif çalışma saniyesi, tekrar edilen kart ve hata sayısı (son 180 gün) |
+| `mistakes` | Hata defteri: `key` (`g:<soru>` / `r:<metin>:<soru>`), `kind`, `box`, `due`, `wrong`, `reviews`, `resolved` |
+| `readingMocks`, `readingMockWip` | Tam Reading denemeleri (metinler, cevaplar, bölüm bazında sonuç, band) ve devam eden deneme |
 | `meta` | `createdAt`, `lastBackupAt`, `backupSnoozeUntil` (yedek hatırlatıcısı) |
 | `completed` | Tamamlanan grammar konuları `{ topicId: true }` |
 | `grammarStats`, `grammarSessions`, `grammarRecent` | Soru bazında deneme/doğru kayıtları, test oturumları, son cevaplar |
 | `roadmap` | `{ done: { taskId: true }, startedAt }`: elle işaretlenen görevler |
-| `writingExams` | Teslim edilen sınavlar: metinler, kelime sayıları, süreler, kriter puanları, band |
+| `writingExams` | Teslim edilen sınavlar: metinler, kelime sayıları, süreler, kriter puanları, band; AI puanlandıysa `ai` (kriter puanları, yorumlar, hatalar, öneriler) |
 | `writingWip` | Devam eden sınav |
 | `practiceLog` | Reading denemeleri (son 100) |
 | `mocks` | Reading/Writing deneme skorları |
@@ -175,7 +189,9 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 
 ```
 ├── index.html
-├── vercel.json                  SPA yönlendirme, önbellek ve güvenlik başlıkları
+├── vercel.json                  SPA yönlendirme, önbellek ve güvenlik başlıkları, fonksiyon süresi
+├── api/score-writing.js         Vercel sunucu fonksiyonu: Writing metnini Claude ile puanlar
+├── supabase/                    schema.sql (tüm kurulum), ai-usage.sql (yalnızca AI kota tablosu)
 ├── public/                      favicon, PWA ikonları, manifest.webmanifest, sw.js (service worker)
 ├── scripts/
 │   ├── gen-icons.cjs            Kullanılan lucide ikonlarından icons.js üretir
@@ -193,10 +209,10 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 │   │   ├── practice.js          Akademik pasajlar, band tabloları, JSON şeması
 │   │   └── study.js             Strateji notları
 │   └── components/
-│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, VocabBook, StudyNotes, Profile
+│       ├── Dashboard, TodayPlan, Roadmap, ReadingLab, ReadingMock, Mistakes, VocabBook, StudyNotes, Profile
 │       ├── ImportHub, PdfLibrary, Backup
 │       ├── grammar/             GrammarHub, GrammarTest, GrammarStats
-│       └── writing/             WritingLab, TaskCharts
+│       └── writing/             WritingLab, AiFeedback, TaskCharts
 └── legacy/                      Eski tek dosyalık sürüm (derlemeye dahil değil)
 ```
 
@@ -322,3 +338,27 @@ Grafik kurucuları: `line`, `bar`, `pie`, `table`, `proc`. Doğrulayıcı seri u
 - İki cihazda aynı anda çevrimdışı değişiklik yapılırsa ikisi birleştirilir (eklenen kayıtlar korunur).
 - Cihaz daha önce başka bir hesaba bağlıysa veriler karıştırılmaz; giriş yapılan hesabın verisi alınır.
 - Çıkış yaparken "bu cihazdaki veriyi de sil" seçeneği ortak bilgisayarlar içindir.
+
+## AI Writing puanlaması (Claude)
+
+Writing sınavından sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` fonksiyonuna gönderir; fonksiyon Anthropic API'si üzerinden **Claude Opus 5.5** ile puanlar. API anahtarı yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
+
+**Kimler kullanabilir?** Yalnızca bulut hesabıyla giriş yapmış kullanıcılar (Supabase oturumu sunucuda doğrulanır). Kullanıcı başına günlük sınır vardır; istenirse yalnızca belirli e-postalara açılır. Soru metni istemciden alınmaz, uygulamanın kendi soru bankasından okunur.
+
+### Kurulum
+1. **Supabase → SQL Editor:** `supabase/ai-usage.sql` dosyasının içeriğini yapıştır → **Run** (günlük kullanım sayacı tablosu ve fonksiyonu).
+2. **Anthropic API anahtarı:** [console.anthropic.com](https://console.anthropic.com) → *API Keys* → *Create Key*. Hesaba kredi (ödeme yöntemi) eklenmiş olmalı.
+3. **Vercel → Settings → Environment Variables** (Production):
+
+| Değişken | Zorunlu | Değer |
+|---|:---:|---|
+| `ANTHROPIC_API_KEY` | ✓ | `sk-ant-…` anahtarı (**Sensitive** işaretle) |
+| `AI_DAILY_LIMIT` | | Kullanıcı başına günlük puanlama sayısı (varsayılan 10) |
+| `AI_ALLOWED_EMAILS` | | Virgülle ayrılmış e-postalar; boşsa giriş yapan herkes kullanabilir |
+| `AI_EFFORT` | | `low` / `medium` / `high` (varsayılan `high`; düşük = daha ucuz ve hızlı) |
+
+4. **Deployments → Redeploy.** `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` zaten tanımlıysa fonksiyon onları da kullanır.
+
+**Maliyet:** puanlama başına yaklaşık 0,05–0,20 $ (iki metinli tam sınavda daha fazla; `AI_EFFORT=medium` ile düşer). Fatura Anthropic hesabına gelir; günlük sınır ve `AI_ALLOWED_EMAILS` beklenmedik kullanımı önler. Ret durumunda istek sunucu tarafında otomatik olarak yedek modele yönlendirilir (`fallbacks`).
+
+Yerelde `npm run dev` bu fonksiyonu çalıştırmaz; AI puanlaması yalnızca Vercel'de (veya `vercel dev` ile) çalışır.
