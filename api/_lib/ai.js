@@ -58,6 +58,13 @@ export const extractJson = (text) => {
   return null;
 };
 
+/* Sağlayıcının hata gövdesinden okunabilir kısa mesaj (ör. {"error":{"message":"..."}} ya da {"detail":"..."}) */
+const providerDetail = (e) => {
+  const b = e?.error;
+  const m = (b && (b.error?.message || b.message || b.detail || (typeof b.error === 'string' ? b.error : ''))) || e?.message || '';
+  return String(typeof m === 'string' ? m : JSON.stringify(m)).replace(/\s+/g, ' ').trim().slice(0, 200);
+};
+
 /* ---------------- Ortak işleyici ----------------
    opts:
      parse(body)        → girdi nesnesi | { error } | null
@@ -110,7 +117,7 @@ export async function runScoring(req, res, opts) {
   const client = new Anthropic({
     ...(COMPAT ? { defaultHeaders: { 'X-API-Key': process.env.ANTHROPIC_API_KEY } } : {}),
     timeout: TIMEOUT_MS,
-    maxRetries: COMPAT ? 0 : 1
+    maxRetries: 2
   });
   const userMessage = opts.buildMessage(input);
   /* Süre sınırı: bağlantı kurulamazsa ya da model çok yavaşsa Vercel fonksiyonu sessizce kesmeden önce durdur */
@@ -167,7 +174,13 @@ export async function runScoring(req, res, opts) {
     if (e instanceof Anthropic.NotFoundError) return send(res, 503, { error: `Model bulunamadı: ${MODEL}. AI_MODEL ayarını kontrol et.` });
     if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'AI servisi şu an yoğun; bir dakika sonra tekrar dene.' });
     if (e instanceof Anthropic.BadRequestError) return send(res, 502, { error: `AI isteği reddedildi: ${e.message}` });
-    if (e instanceof Anthropic.APIError) return send(res, 502, { error: e.status === 503 ? 'AI servisi şu an dolu; birkaç dakika sonra tekrar dene.' : `AI servisi hata verdi (${e.status ?? 'bağlantı'}). Tekrar dene.` });
+    if (e instanceof Anthropic.APIError) {
+      const why = providerDetail(e);
+      const head = e.status === 503 || e.status === 529
+        ? (COMPAT ? `${PROVIDER} şu an ${MODEL} modelini çalıştıramıyor (${e.status}); birkaç dakika sonra tekrar dene ya da AI_MODEL ile başka bir model seç.` : 'AI servisi şu an dolu; birkaç dakika sonra tekrar dene.')
+        : `AI servisi hata verdi (${e.status ?? 'bağlantı'}). Tekrar dene.`;
+      return send(res, 502, { error: why ? `${head} Servisin mesajı: “${why}”` : head });
+    }
     return send(res, 500, { error: 'Beklenmeyen bir hata oluştu.' });
   }
 }
