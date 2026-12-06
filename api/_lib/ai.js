@@ -9,7 +9,8 @@
    · ANTHROPIC_BASE_URL Anthropic dışı bir adrese ayarlanırsa (ör. EVREN) "uyumluluk modu": aynı Messages API biçimi,
      AI_MODEL (varsayılan glm-5.3); Anthropic'e özel alanlar gönderilmez, JSON biçimi talimatla istenip yanıttan ayıklanır.
    · GEMINI_API_KEY tanımlıysa Google Gemini yedek sağlayıcıdır: ilk sağlayıcı hata verirse (ör. EVREN "model dolu")
-     aynı istek GEMINI_MODEL listesindeki modellerle sırayla Gemini'ye gider (varsayılan gemini-3.8-flash, sonra gemini-3.5-flash-lite). AI_PRIMARY=gemini ile önce Gemini denenir; GEMINI_THINKING (off | minimal | low | medium | high, varsayılan low);
+     aynı istek GEMINI_MODEL listesindeki modellerle sırayla Gemini'ye gider (varsayılan gemini-3.5-flash-lite, gemini-flash-lite-latest, gemini-3.8-flash); sırada başka model varken
+     yanıt GEMINI_QUEUE_SECONDS (varsayılan 25) içinde başlamazsa sıradakine geçilir. AI_PRIMARY=gemini ile önce Gemini denenir; GEMINI_THINKING (off | minimal | low | medium | high, varsayılan low);
      yalnızca GEMINI_API_KEY tanımlıysa tek sağlayıcı Gemini olur.
 
    Ortam değişkenleri: ANTHROPIC_API_KEY ve/veya GEMINI_API_KEY (en az biri), ANTHROPIC_BASE_URL, GEMINI_MODEL, AI_PRIMARY, AI_MODEL, VITE_SUPABASE_URL,
@@ -31,9 +32,10 @@ const EFFORT = ['low', 'medium', 'high'].includes(process.env.AI_EFFORT) ? proce
 const TIMEOUT_MS = Math.min(280, Math.max(30, Number(process.env.AI_TIMEOUT_SECONDS) || 250)) * 1000;
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
 /* Virgülle ayrılmış model listesi: ilki yoğunsa ya da hata verirse sıradaki denenir */
-const GEMINI_MODELS = String(process.env.GEMINI_MODEL || 'gemini-3.8-flash,gemini-3.5-flash-lite').split(',').map(x => x.trim()).filter(Boolean);
+const GEMINI_MODELS = String(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.8-flash').split(',').map(x => x.trim()).filter(Boolean);
 const GEMINI_BASE = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
 const GEMINI_THINKING = ['off', 'minimal', 'low', 'medium', 'high'].includes(String(process.env.GEMINI_THINKING || '').toLowerCase()) ? String(process.env.GEMINI_THINKING).toLowerCase() : 'low';
+const GEMINI_QUEUE_MS = Math.min(120, Math.max(5, Number(process.env.GEMINI_QUEUE_SECONDS) || 25)) * 1000;
 const PRIMARY = String(process.env.AI_PRIMARY || '').toLowerCase();
 const ALLOWED = (process.env.AI_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
@@ -192,9 +194,18 @@ async function callGemini(opts, userMessage, budget, hasNext, model) {
     if (obj.modelVersion) modelVersion = obj.modelVersion;
     if (obj.promptFeedback?.blockReason) blockReason = obj.promptFeedback.blockReason;
   };
+  /* Kuyruk sınırı: sırada başka model varken yanıt başlığı GEMINI_QUEUE_SECONDS içinde gelmezse bu modeli bırak.
+     (Yoğun saatlerde bazı modeller isteği dakikalarca kuyrukta tutup hiç cevap vermiyor.) */
+  let queued = false;
+  const send = async () => {
+    const qt = hasNext ? setTimeout(() => { queued = true; ctrl.abort(); }, GEMINI_QUEUE_MS) : null;
+    try {
+      return await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body: makeBody(), signal: ctrl.signal });
+    } finally { clearTimeout(qt); }
+  };
   try {
     for (let attempt = 0; ; attempt++) {
-      r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body: makeBody(), signal: ctrl.signal });
+      r = await send();
       if (r.ok) { errBody = null; break; }
       errBody = await r.json().catch(() => null);
       const msg = String(errBody?.error?.message || '');
@@ -226,6 +237,7 @@ async function callGemini(opts, userMessage, budget, hasNext, model) {
   } catch (e) {
     clearTimeout(timer);
     log({ error: e?.name || 'Error', message: String(e?.message || e).slice(0, 300) });
+    if (queued) throw new AiFail(504, `${label} ${Math.round(GEMINI_QUEUE_MS / 1000)} saniyede cevaba başlamadı (Google isteği kuyrukta bekletiyor).`);
     if (ctrl.signal.aborted) {
       const s = Math.round(budget / 1000);
       if (t.connect == null) throw new AiFail(504, `${label} ${s} saniyede yanıt vermedi (bağlantı kurulamadı ya da istek sırada bekledi).`);

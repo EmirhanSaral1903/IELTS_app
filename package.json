@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "icons": "node scripts/gen-icons.cjs",
     "validate": "node scripts/validate-grammar.mjs",
-    "validate:content": "node scripts/validate-content.mjs"
+    "validate:content": "node scripts/validate-content.mjs",
+    "ai-check": "node scripts/ai-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
