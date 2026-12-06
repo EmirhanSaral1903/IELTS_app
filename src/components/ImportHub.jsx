@@ -101,11 +101,11 @@ const JsonImport = ({ data, update, toast }) => {
             <Btn kind="ink" onClick={validate} disabled={!text.trim()}><Ic n="ShieldCheck" />Doğrula</Btn>
             <Btn kind="primary" onClick={importValid} disabled={!result?.items?.some(x => !x.errors.length)}><Ic n="Plus" />Geçerli öğeleri ekle</Btn>
           </div>
-          {result?.parseError && <div className="mt-3 bg-accentsoft rounded-lg p-3 text-[15px]">{result.parseError}</div>}
+          {result?.parseError && <div className="mt-3 bg-badsoft rounded-lg p-3 text-[15px]">{result.parseError}</div>}
           {result?.items && (
             <ul className="mt-3 space-y-2">
               {result.items.map((x, i) => (
-                <li key={i} className={`rounded-lg p-3 text-[15px] ${x.errors.length ? 'bg-accentsoft' : 'bg-oksoft'}`}>
+                <li key={i} className={`rounded-lg p-3 text-[15px] ${x.errors.length ? 'bg-badsoft' : 'bg-oksoft'}`}>
                   <div className="flex items-center gap-2 font-semibold"><Ic n={x.errors.length ? 'AlertTriangle' : 'CheckCircle2'} size={17} className={x.errors.length ? 'text-bad' : 'text-ok'} />
                     {String(x.o?.title || x.o?.id || `Öğe ${i + 1}`)} <span className="text-mute font-normal">· {String(x.o?.type || '?')}</span>
                     {!x.errors.length && data.custom.some(c => c.id === x.o.id) && <Pill tone="hl">güncellenecek</Pill>}</div>

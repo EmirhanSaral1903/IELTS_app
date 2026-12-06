@@ -15,7 +15,7 @@ const AccBar = ({ agg }) => {
   const acc = accuracy(agg);
   return (
     <span className="flex items-center gap-2 min-w-0">
-      <span className="flex-1 h-2.5 rounded-full bg-soft overflow-hidden"><span className={`block h-full ${acc == null ? '' : acc >= 80 ? 'bg-ok' : acc >= 50 ? 'bg-ink' : 'bg-accent'}`} style={{ width: `${acc ?? 0}%` }} /></span>
+      <span className="flex-1 h-2.5 rounded-full bg-soft overflow-hidden"><span className={`block h-full ${acc == null ? '' : acc >= 80 ? 'bg-ok' : acc >= 50 ? 'bg-ink' : 'bg-bad'}`} style={{ width: `${acc ?? 0}%` }} /></span>
       <span className="w-11 text-right tabular-nums text-[14px] font-semibold">{acc == null ? '–' : `%${acc}`}</span>
     </span>
   );
@@ -105,13 +105,13 @@ export const StatsView = ({ data, update, toast, openTopic, startQuiz }) => {
               {d.total > 0 && <span className="text-[12px] tabular-nums text-mute mb-0.5">{d.total}</span>}
               <div className="w-full rounded-t bg-soft relative overflow-hidden" style={{ height: `${d.total / maxDay * 100}%`, minHeight: d.total ? 4 : 2 }}>
                 <div className="absolute bottom-0 left-0 right-0 bg-ok" style={{ height: `${d.total ? d.correct / d.total * 100 : 0}%` }} />
-                <div className="absolute top-0 left-0 right-0 bg-accent" style={{ height: `${d.total ? (d.total - d.correct) / d.total * 100 : 0}%` }} />
+                <div className="absolute top-0 left-0 right-0 bg-bad" style={{ height: `${d.total ? (d.total - d.correct) / d.total * 100 : 0}%` }} />
               </div>
             </div>
           ))}
         </div>
         <div className="flex gap-1.5 mt-1">{days.map((d, i) => <div key={i} className="flex-1 text-center text-[12px] text-mute">{i % 2 === 1 || i === days.length - 1 ? d.date.getDate() : ''}</div>)}</div>
-        <div className="flex gap-4 text-[13px] text-mute mt-2"><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-ok inline-block" />doğru</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-accent inline-block" />yanlış</span><span>(son 300 cevap)</span></div>
+        <div className="flex gap-4 text-[13px] text-mute mt-2"><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-ok inline-block" />doğru</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm bg-bad inline-block" />yanlış</span><span>(son 300 cevap)</span></div>
       </Card>
 
       <Card className="p-4 sm:p-5">
@@ -151,7 +151,7 @@ export const StatsView = ({ data, update, toast, openTopic, startQuiz }) => {
                   <span className="w-28 text-mute whitespace-nowrap">{fmtDate(s.date)}</span>
                   <span className="flex-1 min-w-[140px] truncate">{(s.levels || []).join(', ') || '—'} · {s.topics?.length === 1 ? TOPIC_BY_ID[s.topics[0]]?.t : `${s.topics?.length || 0} konu`}{s.mode === 'retry' && ' · tekrar'}</span>
                   <span className="tabular-nums whitespace-nowrap">{s.correct}/{s.total}</span>
-                  <Pill tone={pct >= 80 ? 'ok' : pct >= 50 ? 'hl' : 'accent'}>%{pct}</Pill>
+                  <Pill tone={pct >= 80 ? 'ok' : pct >= 50 ? 'hl' : 'bad'}>%{pct}</Pill>
                 </li>
               );
             })}

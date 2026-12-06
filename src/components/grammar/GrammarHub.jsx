@@ -15,7 +15,7 @@ const TABS = [
 export const AccPill = ({ agg }) => {
   const acc = accuracy(agg);
   if (acc == null) return <Pill>çözülmedi</Pill>;
-  return <Pill tone={acc >= 80 ? 'ok' : acc >= 50 ? 'hl' : 'accent'}>%{acc}</Pill>;
+  return <Pill tone={acc >= 80 ? 'ok' : acc >= 50 ? 'hl' : 'bad'}>%{acc}</Pill>;
 };
 
 /* ---------------- Müfredat listesi ---------------- */

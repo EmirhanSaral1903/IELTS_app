@@ -111,7 +111,7 @@ export const Roadmap = ({ data, update, go, toast }) => {
             <li key={s.id} id={`stage-${s.id}`} className="scroll-mt-24">
               <Card className={`overflow-hidden ${s.state === 'active' ? 'border-accent' : ''} ${dim ? 'bg-soft/40' : ''}`}>
                 <button onClick={() => setOpen(o => ({ ...o, [s.id]: !o[s.id] }))} aria-expanded={isOpen} className="w-full flex items-center gap-3 sm:gap-4 p-4 text-left hover:bg-soft">
-                  <span className={`w-11 h-11 shrink-0 rounded-full grid place-items-center font-display font-extrabold text-[22px] ${s.complete ? 'bg-ok text-white' : s.state === 'active' ? 'bg-accent text-white' : s.state === 'next' ? 'bg-ink text-bg' : 'bg-soft text-mute border border-line'}`}>
+                  <span className={`w-11 h-11 shrink-0 rounded-full grid place-items-center font-display font-extrabold text-[22px] ${s.complete ? 'bg-ok text-white' : s.state === 'active' ? 'bg-accent text-onaccent' : s.state === 'next' ? 'bg-ink text-bg' : 'bg-soft text-mute border border-line'}`}>
                     {s.complete ? <Ic n="Check" size={22} /> : s.n}
                   </span>
                   <span className="flex-1 min-w-0">

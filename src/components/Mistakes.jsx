@@ -39,7 +39,7 @@ const GrammarItem = ({ q, onAnswer, answered }) => {
             const wrongSel = answered && isSel && !ok;
             return (
               <button key={oi} disabled={!!answered} onClick={() => setSel(oi)} aria-pressed={isSel}
-                className={`w-full flex items-center gap-3 text-left px-4 py-3 rounded-xl border-2 min-h-[52px] text-[17px] ${right ? 'border-ok bg-oksoft' : wrongSel ? 'border-bad bg-accentsoft' : isSel ? 'border-ink bg-soft' : 'border-line hover:bg-soft'}`}>
+                className={`w-full flex items-center gap-3 text-left px-4 py-3 rounded-xl border-2 min-h-[52px] text-[17px] ${right ? 'border-ok bg-oksoft' : wrongSel ? 'border-bad bg-badsoft' : isSel ? 'border-ink bg-soft' : 'border-line hover:bg-soft'}`}>
                 <span className="flex-1">{o}</span>{right && <Ic n="Check" className="text-ok" />}{wrongSel && <Ic n="X" className="text-bad" />}
               </button>
             );
@@ -49,11 +49,11 @@ const GrammarItem = ({ q, onAnswer, answered }) => {
         <div><Label htmlFor="mgap">Cevabını yaz</Label>
           <input id="mgap" ref={inputRef} autoComplete="off" autoCapitalize="off" spellCheck={false} disabled={!!answered} value={answered ? answered.given : (sel ?? '')} onChange={e => setSel(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !answered && sel) onAnswer(sel, checkAnswer(q, sel)); }}
-            className={`w-full max-w-md min-h-[48px] px-3 rounded-lg border-2 text-[18px] text-ink ${answered ? (ok ? 'border-ok bg-oksoft' : 'border-bad bg-accentsoft') : 'border-line bg-card'}`} />
+            className={`w-full max-w-md min-h-[48px] px-3 rounded-lg border-2 text-[18px] text-ink ${answered ? (ok ? 'border-ok bg-oksoft' : 'border-bad bg-badsoft') : 'border-line bg-card'}`} />
         </div>
       )}
       {answered && (
-        <div className={`mt-4 rounded-xl p-3 ${ok ? 'bg-oksoft' : 'bg-accentsoft'}`}>
+        <div className={`mt-4 rounded-xl p-3 ${ok ? 'bg-oksoft' : 'bg-badsoft'}`}>
           <div className="font-semibold">{ok ? 'Doğru!' : <>Doğru cevap: <b>{correctText(q)}</b></>}</div>
           {q.explanation && <div className="mt-1 text-[15px]">{q.explanation}</div>}
         </div>
@@ -98,7 +98,7 @@ const SentenceItem = ({ m, onAnswer, answered }) => {
       <textarea id="mfix" ref={ref} rows={2} spellCheck={false} disabled={shown || !!answered} value={given} onChange={e => setTxt(e.target.value)}
         className="w-full rounded-lg border-2 border-line bg-card text-ink text-[17px] serif p-2.5" />
       {(shown || answered) ? (
-        <div className={`mt-3 rounded-xl p-3 ${answered ? (answered.ok ? 'bg-oksoft' : 'bg-accentsoft') : 'bg-soft'}`}>
+        <div className={`mt-3 rounded-xl p-3 ${answered ? (answered.ok ? 'bg-oksoft' : 'bg-badsoft') : 'bg-soft'}`}>
           <div className="text-[13px] font-semibold text-mute">Doğru hâli</div>
           <div className="serif text-[18px] font-semibold">{m.corrected}</div>
           {m.explanation && <div className="mt-1 text-[15px]">{m.explanation}</div>}

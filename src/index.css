@@ -4,14 +4,14 @@
 /* VOICE everyday study desk: calm, exact, encouraging
    IDEA an exam answer sheet and a marked-up study notebook (red pen, highlighter)
    PICTURE the live working area: band dial + score line on the dashboard, the passage/editor/timer in practice
-   COLOUR white paper, black ink, examiner red accent, highlighter yellow for vocabulary, green for correct
+   COLOUR "gece mavisi": cool off-white paper, navy ink, cobalt accent, highlighter yellow for vocabulary, green for correct
    TYPE Sofia Sans Condensed 800 display + Instrument Sans text
    LAYOUT sticky top bar, left rail of modules on laptop; horizontal module strip on phone, content stacks */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#121214);--ink:light-dark(#141414,#ececec);--card:light-dark(#ffffff,#1b1b1e);
---soft:light-dark(#f4f4f2,#222226);--line:light-dark(#dedcd6,#34343a);--mute:light-dark(#5d5b57,#a3a3a8);
---accent:light-dark(#d7261e,#ff5a4e);--accentsoft:light-dark(#fde8e6,#3a1a18);--hl:light-dark(#fff0a0,#4a4316);
---ok:light-dark(#11804a,#4fd08c);--oksoft:light-dark(#e3f5ea,#12301f);--bad:light-dark(#c0261d,#ff7a70);
+--bg:light-dark(#f6f7fb,#0d1220);--ink:light-dark(#0f1b33,#e8ecf6);--card:light-dark(#ffffff,#151c2e);
+--soft:light-dark(#eef1f7,#1c2540);--line:light-dark(#d9deea,#2a3555);--mute:light-dark(#55607a,#9aa6c2);
+--accent:light-dark(#2450d6,#7c9cff);--accentsoft:light-dark(#e6ecfd,#1c2a55);--onaccent:light-dark(#ffffff,#0b1230);--hl:light-dark(#ffe9a8,#4a3c12);
+--ok:light-dark(#11804a,#4fd08c);--oksoft:light-dark(#e3f5ea,#12301f);--bad:light-dark(#c0261d,#ff7a70);--badsoft:light-dark(#fdecea,#3a1a1c);
 /* Writing Task 1 grafik serileri (sabit sıra; dataviz referans paleti) */
 --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#6a4ce2,#9887ef)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}

@@ -55,7 +55,7 @@ export const QuestionSet = ({ set, answers, setAnswers, checked, startNo = 1 }) 
         return (
           <div key={q.id}>
             {q.group && <div className="font-semibold text-[14px] text-mute mb-2 mt-1">{q.group}</div>}
-            <div className={`rounded-lg border p-3 ${checked ? (ok ? 'border-ok bg-oksoft' : 'border-bad bg-accentsoft') : 'border-line'}`}>
+            <div className={`rounded-lg border p-3 ${checked ? (ok ? 'border-ok bg-oksoft' : 'border-bad bg-badsoft') : 'border-line'}`}>
               <div className="flex gap-2">
                 <span className="font-display font-extrabold text-[18px] w-7 shrink-0">{startNo + i}</span>
                 <div className="flex-1">
@@ -301,7 +301,7 @@ export const ReadingHistory = ({ data, update, openSet }) => {
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 py-2.5">
                 <div className="flex-1 min-w-[200px]"><div className="font-semibold">{s.title}</div><div className="text-[13px] text-mute">{s.level || 'Eklenen pasaj'} · {s.questions.length} soru</div></div>
-                {b ? <Pill tone={b.pct >= 80 ? 'ok' : b.pct >= 50 ? 'hl' : 'accent'}>en iyi %{b.pct} · band {fmtBand(b.band)}</Pill> : <Pill>çözülmedi</Pill>}
+                {b ? <Pill tone={b.pct >= 80 ? 'ok' : b.pct >= 50 ? 'hl' : 'bad'}>en iyi %{b.pct} · band {fmtBand(b.band)}</Pill> : <Pill>çözülmedi</Pill>}
                 <Btn onClick={() => openSet(s.id)} className="!min-h-[38px]"><Ic n="Play" size={16} />Çöz</Btn>
               </li>
             );

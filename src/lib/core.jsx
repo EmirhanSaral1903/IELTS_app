@@ -112,11 +112,11 @@ export const Ic = ({ n, size = 18, className = '', ...p }) => { const C = L[n] |
 /* Ortak UI parçaları */
 export const Btn = ({ children, kind = 'ghost', className = '', ...p }) => {
   const k = {
-    primary: 'bg-accent text-white border-accent hover:brightness-110',
+    primary: 'bg-accent text-onaccent border-accent hover:brightness-110',
     ink: 'bg-ink text-bg border-ink hover:opacity-90',
     ghost: 'bg-card text-ink border-line hover:bg-soft',
     soft: 'bg-soft text-ink border-transparent hover:border-line',
-    danger: 'bg-card text-bad border-line hover:bg-accentsoft'
+    danger: 'bg-card text-bad border-line hover:bg-badsoft'
   }[kind];
   return <button type="button" className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg border text-[15px] font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${k} ${className}`} {...p}>{children}</button>;
 };
@@ -126,7 +126,7 @@ export const Label = ({ children, htmlFor }) => <label htmlFor={htmlFor} classNa
 export const Input = (p) => <input {...p} className={`w-full min-h-[44px] px-3 rounded-lg border border-line bg-card text-ink ${p.className || ''}`} />;
 export const Select = ({ children, ...p }) => <select {...p} className={`min-h-[44px] px-3 rounded-lg border border-line bg-card text-ink ${p.className || ''}`}>{children}</select>;
 export const Pill = ({ children, tone = 'soft' }) => {
-  const t = { soft: 'bg-soft text-mute', accent: 'bg-accentsoft text-accent', ok: 'bg-oksoft text-ok', hl: 'bg-hl text-ink' }[tone];
+  const t = { soft: 'bg-soft text-mute', accent: 'bg-accentsoft text-accent', ok: 'bg-oksoft text-ok', hl: 'bg-hl text-ink', bad: 'bg-badsoft text-bad' }[tone];
   return <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-semibold whitespace-nowrap ${t}`}>{children}</span>;
 };
 export const Empty = ({ icon = 'Inbox', children }) => (

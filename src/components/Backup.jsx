@@ -62,7 +62,7 @@ export const ImportModal = ({ onClose, onApply }) => {
       <label className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-lg border border-line bg-card font-semibold cursor-pointer hover:bg-soft mb-3"><Ic n="FileUp" />Yedek dosyası seç
         <input type="file" accept=".json,application/json" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) f.text().then(t => { setText(t); check(t); }); }} /></label>
       <textarea aria-label="Yedek JSON yapıştır" rows={8} value={text} onChange={e => { setText(e.target.value); if (e.target.value.trim()) check(e.target.value); else { setParsed(null); setErr(''); } }} placeholder="…veya yedek JSON’unu buraya yapıştır" className="w-full p-3 rounded-lg border border-line bg-card font-mono text-[13px]" />
-      {err && <p className="mt-2 bg-accentsoft rounded-lg p-3 text-[15px]">{err}</p>}
+      {err && <p className="mt-2 bg-badsoft rounded-lg p-3 text-[15px]">{err}</p>}
       {parsed && (
         <div className="mt-3">
           <p className="text-[15px] mb-3 bg-oksoft rounded-lg p-3">Bulunan: {Object.keys(parsed.completed || {}).length} konu işareti, {Object.keys(parsed.grammarStats || {}).length} grammar sorusu kaydı, {parsed.writingExams?.length || 0} Writing sınavı, {(parsed.practiceLog || []).filter(p => p.kind === 'reading').length} Reading sonucu, {parsed.vocab?.length || 0} kelime, {Object.keys(parsed.roadmap?.done || {}).length} elle işaretli görev, {parsed.custom?.length || 0} eklenen içerik.</p>

@@ -120,7 +120,7 @@ export default function App() {
       <header className="sticky top-0 z-40 bg-bg border-b border-line">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-[64px] flex items-center gap-3">
           <button onClick={() => go('dashboard')} className="flex items-center gap-2 min-h-[44px]" aria-label="Dashboard'a git">
-            <span className="w-9 h-9 rounded-lg bg-accent text-white grid place-items-center font-display font-extrabold text-[20px]">9</span>
+            <span className="w-9 h-9 rounded-lg bg-accent text-onaccent grid place-items-center font-display font-extrabold text-[20px]">9</span>
             <span className="font-display font-extrabold text-[22px] leading-none hidden sm:block">IELTS Hazırlık Masası</span>
           </button>
           <div className="ml-auto flex items-center gap-2">

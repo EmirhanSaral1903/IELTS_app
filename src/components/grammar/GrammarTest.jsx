@@ -185,7 +185,7 @@ export const QuizRunner = ({ quiz, setQuiz, update, startQuiz, openTopic, goStat
               const isWrongSel = rec && isSel && !rec.ok;
               return (
                 <button key={oi} disabled={!!rec} onClick={() => setSel(oi)} aria-pressed={isSel}
-                  className={`w-full flex items-center gap-3 text-left px-4 py-3 rounded-xl border-2 min-h-[52px] text-[17px] transition ${isRight ? 'border-ok bg-oksoft' : isWrongSel ? 'border-bad bg-accentsoft' : isSel ? 'border-ink bg-soft' : 'border-line hover:bg-soft'}`}>
+                  className={`w-full flex items-center gap-3 text-left px-4 py-3 rounded-xl border-2 min-h-[52px] text-[17px] transition ${isRight ? 'border-ok bg-oksoft' : isWrongSel ? 'border-bad bg-badsoft' : isSel ? 'border-ink bg-soft' : 'border-line hover:bg-soft'}`}>
                   <span className="w-7 h-7 rounded-full border border-current grid place-items-center text-[13px] font-bold shrink-0">{k + 1}</span>
                   <span className="flex-1">{q.options[oi]}</span>
                   {isRight && <Ic n="Check" className="text-ok" />}{isWrongSel && <Ic n="X" className="text-bad" />}
@@ -197,12 +197,12 @@ export const QuizRunner = ({ quiz, setQuiz, update, startQuiz, openTopic, goStat
           <div>
             <Label htmlFor="gapans">Cevabını yaz</Label>
             <input id="gapans" ref={inputRef} autoComplete="off" autoCapitalize="off" spellCheck={false} disabled={!!rec} value={rec ? rec.given : (sel ?? '')} onChange={e => setSel(e.target.value)}
-              className={`w-full max-w-md min-h-[48px] px-3 rounded-lg border-2 text-[18px] text-ink ${rec ? (rec.ok ? 'border-ok bg-oksoft' : 'border-bad bg-accentsoft') : 'border-line bg-card'}`} />
+              className={`w-full max-w-md min-h-[48px] px-3 rounded-lg border-2 text-[18px] text-ink ${rec ? (rec.ok ? 'border-ok bg-oksoft' : 'border-bad bg-badsoft') : 'border-line bg-card'}`} />
           </div>
         )}
 
         {rec && (
-          <div className={`mt-5 rounded-xl p-4 ${rec.ok ? 'bg-oksoft' : 'bg-accentsoft'}`}>
+          <div className={`mt-5 rounded-xl p-4 ${rec.ok ? 'bg-oksoft' : 'bg-badsoft'}`}>
             <div className="flex items-center gap-2 font-display font-extrabold text-[22px]"><Ic n={rec.ok ? 'CheckCircle2' : 'XCircle'} className={rec.ok ? 'text-ok' : 'text-bad'} />{rec.ok ? 'Doğru!' : 'Yanlış'}</div>
             {!rec.ok && <div className="mt-1">Doğru cevap: <b>{correctText(q)}</b>{q.type === 'gap' && q.answer.includes('|') && <span className="text-mute"> (kabul edilenler: {q.answer.split('|').join(', ')})</span>}</div>}
             {q.explanation && <div className="mt-1">{q.explanation}</div>}
@@ -255,7 +255,7 @@ const QuizResults = ({ quiz, setQuiz, startQuiz, openTopic, goStats }) => {
             {rows.map(([tid, b]) => (
               <button key={tid} onClick={() => openTopic(tid)} className="w-full grid grid-cols-[minmax(0,1fr)_120px_auto] items-center gap-3 text-left min-h-[40px] hover:opacity-80">
                 <span className="truncate"><span className="text-mute text-[13px] mr-1">{TOPIC_BY_ID[tid]?.level}</span>{TOPIC_BY_ID[tid]?.t}</span>
-                <span className="h-2.5 rounded-full bg-soft overflow-hidden"><span className={`block h-full ${b.c / b.t >= 0.75 ? 'bg-ok' : b.c / b.t >= 0.5 ? 'bg-ink' : 'bg-accent'}`} style={{ width: `${b.c / b.t * 100}%` }} /></span>
+                <span className="h-2.5 rounded-full bg-soft overflow-hidden"><span className={`block h-full ${b.c / b.t >= 0.75 ? 'bg-ok' : b.c / b.t >= 0.5 ? 'bg-ink' : 'bg-bad'}`} style={{ width: `${b.c / b.t * 100}%` }} /></span>
                 <span className="tabular-nums text-[14px] whitespace-nowrap">{b.c}/{b.t}</span>
               </button>
             ))}

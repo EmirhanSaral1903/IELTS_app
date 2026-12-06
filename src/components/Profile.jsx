@@ -110,7 +110,7 @@ export const CloudCard = ({ cloud, toast, compact = false }) => {
           <Pill tone={st.tone}><Ic n={st.icon} size={13} />{st.text}</Pill>
         </div>
         <p className="text-[13px] text-mute">{cloud.lastSync ? `Son eşitleme: ${new Date(cloud.lastSync).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. ` : ''}Her değişiklik birkaç saniye içinde buluta kaydedilir. Başka cihazda aynı e-postayla giriş yapınca ilerlemen orada da görünür.</p>
-        {cloud.error && <p className="text-[14px] bg-accentsoft rounded-lg p-2">{cloud.error}</p>}
+        {cloud.error && <p className="text-[14px] bg-badsoft rounded-lg p-2">{cloud.error}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Btn onClick={() => run(cloud.syncNow)} disabled={busy}><Ic n="RefreshCw" />Şimdi eşitle</Btn>
           <Btn onClick={() => run(async () => { await cloud.signOut(wipe); toast(wipe ? 'Çıkış yapıldı; bu cihazdaki veri silindi' : 'Çıkış yapıldı; veri bu cihazda kaldı'); })} disabled={busy}><Ic n="LogOut" />Çıkış yap</Btn>
@@ -165,7 +165,7 @@ export const Onboarding = ({ data, update, onImport, cloud, toast }) => {
     <div className="fixed inset-0 z-[70] bg-bg overflow-auto">
       <div className="max-w-[900px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div className="flex items-center gap-3 mb-6">
-          <span className="w-11 h-11 rounded-lg bg-accent text-white grid place-items-center font-display font-extrabold text-[24px]">9</span>
+          <span className="w-11 h-11 rounded-lg bg-accent text-onaccent grid place-items-center font-display font-extrabold text-[24px]">9</span>
           <span className="font-display font-extrabold text-[24px]">IELTS Hazırlık Masası</span>
         </div>
         <h1 className="font-display font-extrabold text-[34px] sm:text-[44px] leading-tight">Hoş geldin! Planını birlikte kuralım.</h1>

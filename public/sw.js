@@ -3,7 +3,7 @@
    · /assets/* (adında hash olan JS/CSS): önce önbellek; dosya adı değişmediği sürece içerik de değişmez
    · İkonlar, manifest, Google Fonts: önbellekten hemen ver, arka planda tazele
    · Supabase (bulut eşitleme) ve diğer dış istekler: hiç önbelleğe alınmaz */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `ielts-shell-${VERSION}`;
 const ASSETS = 'ielts-assets';
 const FONTS = 'ielts-fonts';

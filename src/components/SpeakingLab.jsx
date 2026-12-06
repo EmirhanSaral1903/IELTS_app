@@ -186,7 +186,7 @@ const Question = ({ wipId, qid, ans, setAns, onNext, isLast, toast }) => {
               <span className="text-[13px] text-mute w-full sm:w-auto sm:ml-2">{PART_TIP[q.part]}</span>
             </div>
           )}
-          {err && <p className="text-[14px] bg-accentsoft rounded-lg p-2.5">{err}</p>}
+          {err && <p className="text-[14px] bg-badsoft rounded-lg p-2.5">{err}</p>}
           {audio && !recording && <audio controls src={audio} className="w-full max-w-md" />}
           {!recording && (has || typing) && (
             <div>
@@ -290,7 +290,7 @@ const SpeakingAi = ({ s, data, update, toast }) => {
         <button className="underline text-mute hover:text-ink min-h-[44px] text-[14px]" onClick={copy}>{cloudEnabled ? 'ya da istemi kopyala, başka bir AI sohbetine yapıştır' : 'İstemi kopyala ve bir AI sohbetine yapıştır'}</button>
       </div>
       {busy && <p className="text-[14px] text-mute mt-2">Cevaplar değerlendiriliyor; bu sayfadan ayrılma. Genelde 30–90 saniye sürer; en geç 4–5 dakikada sonuç ya da hata mesajı gelir.</p>}
-      {err && <p className="text-[14px] bg-accentsoft rounded-lg p-2.5 mt-3">{err}</p>}
+      {err && <p className="text-[14px] bg-badsoft rounded-lg p-2.5 mt-3">{err}</p>}
 
       {ai && (
         <div className="mt-4 space-y-4">
@@ -298,7 +298,7 @@ const SpeakingAi = ({ s, data, update, toast }) => {
           <ul className="grid md:grid-cols-3 gap-2">
             {SPEAKING_CRITERIA.map(c => (
               <li key={c.id} className="border border-line rounded-lg p-2.5">
-                <div className="flex items-center justify-between gap-2"><span className="font-semibold leading-tight">{c.name}</span><Pill tone={ai.scores[c.id] >= 7 ? 'ok' : ai.scores[c.id] >= 6 ? 'hl' : 'accent'}>{ai.scores[c.id]}</Pill></div>
+                <div className="flex items-center justify-between gap-2"><span className="font-semibold leading-tight">{c.name}</span><Pill tone={ai.scores[c.id] >= 7 ? 'ok' : ai.scores[c.id] >= 6 ? 'hl' : 'bad'}>{ai.scores[c.id]}</Pill></div>
                 {ai.comments?.[c.id] && <p className="text-[14px] text-mute mt-1 leading-snug">{ai.comments[c.id]}</p>}
               </li>
             ))}

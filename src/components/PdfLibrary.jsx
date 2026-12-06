@@ -393,9 +393,9 @@ const ExtractPanel = ({ doc, meta, page, data, update, toast, go }) => {
                   </div>
                 </li>
               </ol>
-              {parsed?.parseError && <div className="bg-accentsoft rounded-lg p-3 text-[14px]">{parsed.parseError}</div>}
+              {parsed?.parseError && <div className="bg-badsoft rounded-lg p-3 text-[14px]">{parsed.parseError}</div>}
               {parsed?.items?.map((x, i) => (
-                <div key={i} className={`rounded-lg p-3 text-[14px] ${x.errors.length ? 'bg-accentsoft' : 'bg-oksoft'}`}>
+                <div key={i} className={`rounded-lg p-3 text-[14px] ${x.errors.length ? 'bg-badsoft' : 'bg-oksoft'}`}>
                   <div className="font-semibold flex items-center gap-2"><Ic n={x.errors.length ? 'AlertTriangle' : 'CheckCircle2'} size={16} className={x.errors.length ? 'text-bad' : 'text-ok'} />{String(x.o?.title || `Öğe ${i + 1}`)}{!x.errors.length && <span className="font-normal text-mute">· {x.o.questions.length} soru</span>}</div>
                   {x.errors.length > 0 && <ul className="list-disc pl-6 mt-1">{x.errors.map((er, j) => <li key={j}>{er}</li>)}</ul>}
                 </div>
@@ -477,7 +477,7 @@ export const PdfLibrary = ({ data, update, toast, go }) => {
 
   return (
     <div className="space-y-5">
-      {dbError && <Card className="p-4 bg-accentsoft">{dbError}</Card>}
+      {dbError && <Card className="p-4 bg-badsoft">{dbError}</Card>}
 
       <label
         onDragOver={e => { e.preventDefault(); setDrag(true); }}

@@ -203,7 +203,7 @@ const ExamScreen = ({ wip, setWip, finish, toast }) => {
       <header className="bg-ink text-bg">
         <div className="flex flex-wrap items-center gap-3 px-3 sm:px-5 min-h-[56px]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded bg-accent text-white grid place-items-center font-display font-extrabold">W</span>
+            <span className="w-8 h-8 rounded bg-accent text-onaccent grid place-items-center font-display font-extrabold">W</span>
             <div className="leading-tight min-w-0"><div className="font-semibold truncate">IELTS Academic Writing</div><div className="text-[12px] opacity-75 truncate">Simülasyon · {mode.name}</div></div>
           </div>
           <div className="mx-auto flex items-center gap-2" aria-live="polite">
@@ -370,7 +370,7 @@ export const ExamReview = ({ data, exam, update, toast, onClose, targetBand }) =
                 <span className="text-[14px] text-mute">{p?.kind} · {p?.title || x.title}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 mt-3">
-                <div className={`rounded-lg p-2.5 ${x.words >= MIN_WORDS[t] ? 'bg-oksoft' : 'bg-accentsoft'}`}>
+                <div className={`rounded-lg p-2.5 ${x.words >= MIN_WORDS[t] ? 'bg-oksoft' : 'bg-badsoft'}`}>
                   <div className="text-[12px] text-mute font-semibold">Kelime</div>
                   <div className="font-display font-extrabold text-[26px] leading-none mt-0.5 tabular-nums">{x.words}<span className="text-[14px] text-mute">/{MIN_WORDS[t]}</span></div>
                   <div className="text-[12px] mt-0.5">{x.words >= MIN_WORDS[t] ? 'yeterli' : `${MIN_WORDS[t] - x.words} eksik → TA/TR puanı düşer`}</div>
@@ -378,7 +378,7 @@ export const ExamReview = ({ data, exam, update, toast, onClose, targetBand }) =
                 <div className="rounded-lg p-2.5 bg-soft">
                   <div className="text-[12px] text-mute font-semibold">Harcanan süre</div>
                   <div className="font-display font-extrabold text-[26px] leading-none mt-0.5 tabular-nums">{fmtTime(Math.round(x.seconds))}</div>
-                  <div className="h-1.5 rounded-full bg-card mt-1.5 overflow-hidden"><div className={`h-full ${x.seconds > TASK_MINUTES[t] * 60 * 1.15 ? 'bg-accent' : 'bg-ok'}`} style={{ width: `${timePct}%` }} /></div>
+                  <div className="h-1.5 rounded-full bg-card mt-1.5 overflow-hidden"><div className={`h-full ${x.seconds > TASK_MINUTES[t] * 60 * 1.15 ? 'bg-bad' : 'bg-ok'}`} style={{ width: `${timePct}%` }} /></div>
                   <div className="text-[12px] mt-0.5">öneri {TASK_MINUTES[t]} dk</div>
                 </div>
                 <div className="rounded-lg p-2.5 bg-soft">
@@ -464,7 +464,7 @@ const ExamHistory = ({ data, update, toast }) => {
                   <div className="text-[13px] text-mute">{fmtDate(e.date)} · {[1, 2].filter(t => e.tasks[t]).map(t => `T${t}: ${e.tasks[t].words} kelime, ${fmtTime(Math.round(e.tasks[t].seconds))}`).join(' · ')}</div>
                   <div className="text-[13px] text-mute truncate">{[1, 2].filter(t => e.tasks[t]).map(t => promptOf(t, e.tasks[t].promptId)?.title || e.tasks[t].title).join(' + ')}</div>
                 </div>
-                <Pill tone={e.band == null ? 'soft' : e.band >= 7 ? 'ok' : e.band >= 6 ? 'hl' : 'accent'}>{e.band == null ? 'puanlanmadı' : `band ${fmtBand(e.band)}`}</Pill>
+                <Pill tone={e.band == null ? 'soft' : e.band >= 7 ? 'ok' : e.band >= 6 ? 'hl' : 'bad'}>{e.band == null ? 'puanlanmadı' : `band ${fmtBand(e.band)}`}</Pill>
                 <Btn onClick={() => setOpenId(e.id)} className="!min-h-[38px]"><Ic n="FileSearch" size={16} />Aç</Btn>
                 <button aria-label="Kaydı sil" className="p-2 text-mute hover:text-bad" onClick={() => { if (window.confirm('Bu sınav kaydı silinsin mi?')) { update(d => ({ ...d, writingExams: d.writingExams.filter(x => x.id !== e.id) })); toast('Kayıt silindi'); } }}><Ic n="Trash2" size={17} /></button>
               </li>
