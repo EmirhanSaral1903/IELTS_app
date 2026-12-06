@@ -372,6 +372,7 @@ Writing sınavından ya da Speaking oturumundan sonra **AI ile puanla** düğmes
 | `AI_DAILY_LIMIT` | | Kullanıcı başına günlük puanlama sayısı (varsayılan 10) |
 | `AI_ALLOWED_EMAILS` | | Virgülle ayrılmış e-postalar; boşsa giriş yapan herkes kullanabilir |
 | `AI_EFFORT` | | `low` / `medium` / `high` (varsayılan `high`; yalnızca Anthropic) |
+| `AI_TIMEOUT_SECONDS` | | Model çağrısı için süre sınırı (varsayılan 240, en fazla 280). Aşılınca nedeni söyleyen bir hata döner; her çağrının süresi Vercel loglarına `[ai]` önekiyle yazılır |
 
 4. **Deployments → Redeploy.** `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` zaten tanımlıysa fonksiyon onları da kullanır.
 

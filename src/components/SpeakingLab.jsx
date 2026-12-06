@@ -8,7 +8,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { uid, todayStr, fmtTime, fmtBand, copyText, Ic, Btn, Card, H2, Label, Pill, Empty } from '../lib/core.jsx';
 import { questionText, SPEAKING_MODES, SPEAKING_CRITERIA, SPEAK_TIME, PREP_TIME, buildSession } from '../data/speaking.js';
 import { cloudEnabled } from '../lib/cloud.js';
-import { postAi } from './writing/AiFeedback.jsx';
+import { postAi, useElapsed, elapsedLabel } from './writing/AiFeedback.jsx';
 import { NotebookButton } from './AiNotebook.jsx';
 
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
@@ -260,6 +260,7 @@ ${s.items.map((it, i) => { const q = questionText(it.qid); return `Q${i + 1} (Pa
 const SpeakingAi = ({ s, data, update, toast }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const elapsed = useElapsed(busy);
   const ai = s.ai;
   const targetBand = data.profile?.targetBand || 7;
   const run = async () => {
@@ -285,10 +286,10 @@ const SpeakingAi = ({ s, data, update, toast }) => {
         {ai && <div className="text-right"><div className="text-[12px] text-mute font-semibold">Tahmini bant (telaffuz hariç)</div><div className="font-display font-extrabold text-[40px] leading-none text-accent">{fmtBand(ai.band)}</div></div>}
       </div>
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        {cloudEnabled && <Btn kind={ai ? undefined : 'primary'} onClick={run} disabled={busy}><Ic n={busy ? 'Loader2' : ai ? 'RefreshCw' : 'Sparkles'} className={busy ? 'animate-spin' : ''} />{busy ? 'Değerlendiriliyor…' : ai ? 'Yeniden değerlendir' : 'AI ile puanla'}</Btn>}
+        {cloudEnabled && <Btn kind={ai ? undefined : 'primary'} onClick={run} disabled={busy}><Ic n={busy ? 'Loader2' : ai ? 'RefreshCw' : 'Sparkles'} className={busy ? 'animate-spin' : ''} />{busy ? `Değerlendiriliyor… ${elapsedLabel(elapsed)}` : ai ? 'Yeniden değerlendir' : 'AI ile puanla'}</Btn>}
         <button className="underline text-mute hover:text-ink min-h-[44px] text-[14px]" onClick={copy}>{cloudEnabled ? 'ya da istemi kopyala, başka bir AI sohbetine yapıştır' : 'İstemi kopyala ve bir AI sohbetine yapıştır'}</button>
       </div>
-      {busy && <p className="text-[14px] text-mute mt-2">Cevaplar değerlendiriliyor; bu sayfadan ayrılma.</p>}
+      {busy && <p className="text-[14px] text-mute mt-2">Cevaplar değerlendiriliyor; bu sayfadan ayrılma. Genelde 30–90 saniye sürer; en geç 4–5 dakikada sonuç ya da hata mesajı gelir.</p>}
       {err && <p className="text-[14px] bg-accentsoft rounded-lg p-2.5 mt-3">{err}</p>}
 
       {ai && (

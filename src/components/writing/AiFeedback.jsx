@@ -1,31 +1,52 @@
 /* AiFeedback.jsx — Writing sınavını sunucudaki /api/score-writing fonksiyonuyla (Claude ya da uyumlu bir model) puanlatır
    ve sonucu sınav kaydına (exam.ai) yazar. Puanlama yalnızca bulut hesabıyla giriş yapılınca çalışır;
    API anahtarı tarayıcıya hiç gelmez. */
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CRITERIA, taskBand, writingBand } from '../../data/writing.js';
 import { fmtBand, Ic, Btn, Card, Pill } from '../../lib/core.jsx';
 import { cloudEnabled, getAccessToken } from '../../lib/cloud.js';
 import { NotebookButton } from '../AiNotebook.jsx';
 
-/* Sunucudaki AI puanlama fonksiyonuna (score-writing / score-speaking) istek: Supabase oturum belirteciyle */
+/* Sunucudaki AI puanlama fonksiyonuna (score-writing / score-speaking) istek: Supabase oturum belirteciyle.
+   Sunucu en geç ~4 dakikada cevap verir; tarayıcı tarafında da 5 dakikalık bir üst sınır vardır. */
+const CLIENT_TIMEOUT_MS = 310000;
 export const postAi = async (path, payload) => {
   const token = await getAccessToken();
   if (!token) throw new Error('AI puanlaması için bulut hesabınla giriş yap (Ayarlar → Bulut hesabı).');
-  let res;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), CLIENT_TIMEOUT_MS);
+  let res, body = null;
   try {
-    res = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload)
-    });
-  } catch (e) {
-    throw new Error(navigator.onLine === false ? 'İnternet bağlantısı yok; bağlanınca tekrar dene.' : 'Sunucuya ulaşılamadı; tekrar dene.');
-  }
-  let body = null;
-  try { body = await res.json(); } catch (e) { /* JSON olmayan cevap */ }
-  if (!res.ok) throw new Error(body?.error || (res.status === 404 ? 'AI puanlaması yalnızca yayınlanmış sitede (Vercel) çalışır.' : `Sunucu hatası (${res.status}).`));
+    try {
+      res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal
+      });
+    } catch (e) {
+      if (ctrl.signal.aborted) throw new Error('Sunucu 5 dakikada cevap vermedi; tekrar dene.');
+      throw new Error(navigator.onLine === false ? 'İnternet bağlantısı yok; bağlanınca tekrar dene.' : 'Sunucuya ulaşılamadı; tekrar dene.');
+    }
+    try { body = await res.json(); } catch (e) { /* JSON olmayan cevap */ }
+  } finally { clearTimeout(timer); }
+  if (!res.ok) throw new Error(body?.error || (res.status === 404 ? 'AI puanlaması yalnızca yayınlanmış sitede (Vercel) çalışır.'
+    : res.status === 504 ? 'Sunucu fonksiyonu süre sınırına takıldı (504): AI servisi zamanında cevap vermedi.' : `Sunucu hatası (${res.status}).`));
   return body;
 };
+
+/* İstek sürerken geçen saniye (düğmede gösterilir) */
+export const useElapsed = (on) => {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    if (!on) return undefined;
+    const start = Date.now(); setS(0);
+    const id = setInterval(() => setS(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [on]);
+  return s;
+};
+export const elapsedLabel = (s) => (s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${String(s % 60).padStart(2, '0')} sn`);
 
 export const requestAiScore = (exam, targetBand) => postAi('/api/score-writing', {
   tasks: [1, 2].filter(t => exam.tasks[t]).map(t => ({ task: t, promptId: exam.tasks[t].promptId, text: exam.tasks[t].text || '', seconds: exam.tasks[t].seconds || 0 })),
@@ -74,6 +95,7 @@ const TaskResult = ({ t, r, nb }) => (
 export const AiFeedback = ({ data, exam, update, toast, targetBand, onCopyPrompt }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const elapsed = useElapsed(busy);
   const ai = exam.ai;
   const tasks = [1, 2].filter(t => exam.tasks[t]);
 
@@ -113,11 +135,11 @@ export const AiFeedback = ({ data, exam, update, toast, targetBand, onCopyPrompt
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mt-3">
-        {cloudEnabled && <Btn kind={ai ? undefined : 'primary'} onClick={run} disabled={busy}><Ic n={busy ? 'Loader2' : ai ? 'RefreshCw' : 'Sparkles'} className={busy ? 'animate-spin' : ''} />{busy ? 'Puanlanıyor…' : ai ? 'Yeniden puanlat' : 'AI ile puanla'}</Btn>}
+        {cloudEnabled && <Btn kind={ai ? undefined : 'primary'} onClick={run} disabled={busy}><Ic n={busy ? 'Loader2' : ai ? 'RefreshCw' : 'Sparkles'} className={busy ? 'animate-spin' : ''} />{busy ? `Puanlanıyor… ${elapsedLabel(elapsed)}` : ai ? 'Yeniden puanlat' : 'AI ile puanla'}</Btn>}
         {ai && <Btn kind={applied ? undefined : 'ink'} onClick={() => { apply(); toast('AI puanları öz-değerlendirmeye aktarıldı'); }} disabled={applied}><Ic n="CheckCheck" />{applied ? 'Puanlar aktarıldı' : 'Puanları öz-değerlendirmeye aktar'}</Btn>}
         <button className="underline text-mute hover:text-ink min-h-[44px] text-[14px]" onClick={onCopyPrompt}>{cloudEnabled ? 'ya da istemi kopyala, başka bir AI sohbetine yapıştır' : 'İstemi kopyala ve bir AI sohbetine yapıştır'}</button>
       </div>
-      {busy && <p className="text-[14px] text-mute mt-2">Metin değerlendiriliyor; bu sayfadan ayrılma.</p>}
+      {busy && <p className="text-[14px] text-mute mt-2">Metin değerlendiriliyor; bu sayfadan ayrılma. Genelde 30–90 saniye sürer; en geç 4–5 dakikada sonuç ya da hata mesajı gelir.</p>}
       {err && <p className="text-[14px] bg-accentsoft rounded-lg p-2.5 mt-3">{err}</p>}
 
       {ai && (

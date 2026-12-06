@@ -11,7 +11,8 @@
 
    Ortam değişkenleri: ANTHROPIC_API_KEY (zorunlu), ANTHROPIC_BASE_URL, AI_MODEL, VITE_SUPABASE_URL,
    VITE_SUPABASE_ANON_KEY, AI_DAILY_LIMIT (varsayılan 10, Writing ve Speaking toplamı), AI_ALLOWED_EMAILS,
-   AI_EFFORT (low | medium | high; yalnızca Anthropic). */
+   AI_EFFORT (low | medium | high; yalnızca Anthropic), AI_TIMEOUT_SECONDS (varsayılan 240; Vercel'in 300 sn sınırından önce
+   anlaşılır bir hatayla dönmek için). Her çağrının süresi Vercel loglarına "[ai]" önekiyle yazılır. */
 import Anthropic from '@anthropic-ai/sdk';
 
 const BASE_URL = process.env.ANTHROPIC_BASE_URL || '';
@@ -24,6 +25,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 export const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 10);
 const EFFORT = ['low', 'medium', 'high'].includes(process.env.AI_EFFORT) ? process.env.AI_EFFORT : 'high';
+const TIMEOUT_MS = Math.min(280, Math.max(30, Number(process.env.AI_TIMEOUT_SECONDS) || 240)) * 1000;
 const ALLOWED = (process.env.AI_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 /* ---------------- Yardımcılar ---------------- */
@@ -105,8 +107,19 @@ export async function runScoring(req, res, opts) {
 
   /* 4) Model çağrısı. ANTHROPIC_API_KEY ve (varsa) ANTHROPIC_BASE_URL ortamdan okunur. Uyumlu sağlayıcılar (ör. EVREN)
      anahtarı X-API-Key başlığında da bekleyebildiği için uyumluluk modunda bu başlık ayrıca eklenir. */
-  const client = new Anthropic(COMPAT ? { defaultHeaders: { 'X-API-Key': process.env.ANTHROPIC_API_KEY } } : {});
+  const client = new Anthropic({
+    ...(COMPAT ? { defaultHeaders: { 'X-API-Key': process.env.ANTHROPIC_API_KEY } } : {}),
+    timeout: TIMEOUT_MS,
+    maxRetries: COMPAT ? 0 : 1
+  });
   const userMessage = opts.buildMessage(input);
+  /* Süre sınırı: bağlantı kurulamazsa ya da model çok yavaşsa Vercel fonksiyonu sessizce kesmeden önce durdur */
+  const started = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const t = { connect: null, first: null, chars: 0 };
+  const sec = (ms) => (ms == null ? null : Math.round(ms / 100) / 10);
+  const log = (extra) => console.log('[ai]', JSON.stringify({ provider: PROVIDER, model: MODEL, connect_s: sec(t.connect), first_token_s: sec(t.first), total_s: sec(Date.now() - started), chars: t.chars, ...extra }));
   try {
     const stream = COMPAT
       ? client.messages.stream({
@@ -114,7 +127,7 @@ export async function runScoring(req, res, opts) {
           max_tokens: 16000,
           system: opts.system + jsonInstructions(opts.schema, opts.schemaHint),
           messages: [{ role: 'user', content: userMessage }]
-        })
+        }, { signal: ctrl.signal })
       : client.beta.messages.stream({
           model: MODEL,
           max_tokens: 32000,
@@ -124,8 +137,15 @@ export async function runScoring(req, res, opts) {
           output_config: { effort: EFFORT, format: { type: 'json_schema', schema: opts.schema } },
           system: opts.system,
           messages: [{ role: 'user', content: userMessage }]
-        });
+        }, { signal: ctrl.signal });
+    stream.on('connect', () => { t.connect = Date.now() - started; });
+    stream.on('streamEvent', (ev) => {
+      if (t.first == null && ev.type === 'content_block_delta') t.first = Date.now() - started;
+      if (ev.type === 'content_block_delta') t.chars += (ev.delta?.text || ev.delta?.thinking || '').length;
+    });
     const msg = await stream.finalMessage();
+    clearTimeout(timer);
+    log({ stop: msg.stop_reason, usage: msg.usage ? { in: msg.usage.input_tokens, out: msg.usage.output_tokens } : null });
     if (msg.stop_reason === 'refusal') return send(res, 422, { error: 'Bu metin otomatik olarak değerlendirilemedi. Öz-değerlendirmeyi kullanabilirsin.' });
     if (msg.stop_reason === 'max_tokens') return send(res, 502, { error: 'Değerlendirme yarıda kesildi; tekrar dene.' });
     const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
@@ -133,6 +153,15 @@ export async function runScoring(req, res, opts) {
     if (!out || !opts.validate(out)) return send(res, 502, { error: 'Değerlendirme okunamadı; tekrar dene.' });
     return send(res, 200, { result: opts.normalize(out, input), model: msg.model || MODEL, provider: PROVIDER, used, limit: DAILY_LIMIT });
   } catch (e) {
+    clearTimeout(timer);
+    log({ error: e?.constructor?.name || 'Error', status: e?.status ?? null, message: String(e?.message || e).slice(0, 300) });
+    if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError || ctrl.signal.aborted) {
+      const s = Math.round(TIMEOUT_MS / 1000);
+      if (t.connect == null) return send(res, 504, { error: `${PROVIDER} ${s} saniyede yanıt vermedi (bağlantı kurulamadı). Servis kapalı olabilir ya da yurt dışından (Vercel sunucusundan) erişime kapalı olabilir.` });
+      if (t.first == null) return send(res, 504, { error: `${PROVIDER} bağlandı ama ${s} saniyede yazmaya başlamadı. Servis yoğun olabilir; biraz sonra tekrar dene.` });
+      return send(res, 504, { error: `Model (${MODEL}) çok yavaş yanıt verdi; ${s} saniyede bitiremedi. Biraz sonra tekrar dene ya da daha hızlı bir model seç (AI_MODEL).` });
+    }
+    if (e instanceof Anthropic.APIConnectionError) return send(res, 502, { error: `${PROVIDER} sunucusuna bağlanılamadı (${String(e.cause?.code || e.message || '').slice(0, 80)}).` });
     if (e instanceof Anthropic.AuthenticationError) return send(res, 503, { error: `Sunucudaki API anahtarı geçersiz (${PROVIDER}).` });
     if (e instanceof Anthropic.PermissionDeniedError) return send(res, 503, { error: COMPAT ? `${PROVIDER}: erişim reddedildi. Kullanım şartlarını onayladığından ve anahtarın bu modele (${MODEL}) izinli olduğundan emin ol.` : 'Anthropic hesabında bu modele erişim yok.' });
     if (e instanceof Anthropic.NotFoundError) return send(res, 503, { error: `Model bulunamadı: ${MODEL}. AI_MODEL ayarını kontrol et.` });
