@@ -11,6 +11,11 @@ create table if not exists public.user_data (
 
 alter table public.user_data enable row level security;
 
+-- Yeni Supabase projeleri SQL ile açılan tablolara Data API erişimini otomatik vermez: giriş yapmış kullanıcıya izin ver
+-- (hangi satırlara erişebileceğini aşağıdaki RLS kuralları sınırlar; anonim kullanıcıya hiç izin yok)
+grant select, insert, update, delete on public.user_data to authenticated;
+revoke all on public.user_data from anon;
+
 drop policy if exists "kendi verisini okur" on public.user_data;
 create policy "kendi verisini okur" on public.user_data
   for select using (auth.uid() = user_id);
@@ -54,6 +59,8 @@ create table if not exists public.ai_usage (
 );
 
 alter table public.ai_usage enable row level security;
+grant select on public.ai_usage to authenticated;
+revoke all on public.ai_usage from anon;
 
 drop policy if exists "kendi ai kullanımını okur" on public.ai_usage;
 create policy "kendi ai kullanımını okur" on public.ai_usage

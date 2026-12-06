@@ -10,6 +10,8 @@ create table if not exists public.ai_usage (
 );
 
 alter table public.ai_usage enable row level security;
+grant select on public.ai_usage to authenticated;
+revoke all on public.ai_usage from anon;
 
 drop policy if exists "kendi ai kullanımını okur" on public.ai_usage;
 create policy "kendi ai kullanımını okur" on public.ai_usage

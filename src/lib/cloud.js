@@ -225,7 +225,8 @@ export const trError = (e) => {
   if (/expired|invalid.*(token|otp)|token.*invalid|otp_expired/i.test(m)) return 'Kod hatalı ya da süresi dolmuş. Yeni bir e-posta isteyip tekrar dene.';
   if (/invalid.*email|email.*invalid|unable to validate email/i.test(m)) return 'E-posta adresi geçersiz görünüyor.';
   if (/signups not allowed|signup.*disabled/i.test(m)) return 'Yeni hesap açma bu sitede kapalı. Site sahibine haber ver.';
-  if (/relation .* does not exist|user_data/i.test(m)) return 'Bulut tablosu kurulmamış (supabase/schema.sql çalıştırılmalı).';
+  if (/permission denied/i.test(m)) return 'Bulut tablosuna erişim izni yok: Supabase’de supabase/schema.sql dosyasını yeniden çalıştır (izin satırlarını içerir).';
+  if (/relation .* does not exist|could not find the table|user_data/i.test(m)) return 'Bulut tablosu kurulmamış (supabase/schema.sql çalıştırılmalı).';
   if (/jwt|not authorized|permission denied|row-level security/i.test(m)) return 'Oturum geçersiz ya da yetki yok. Çıkış yapıp tekrar giriş yap.';
   return m || 'Bilinmeyen hata';
 };
