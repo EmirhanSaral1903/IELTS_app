@@ -370,6 +370,7 @@ Writing sınavından ya da Speaking oturumundan sonra **AI ile puanla** düğmes
 | `ANTHROPIC_API_KEY` | ✓* | `sk-ant-…` ya da `evren_llm_…` anahtarı (**Sensitive** işaretle) |
 | `GEMINI_API_KEY` | ✓* | Google AI Studio anahtarı (**Sensitive** işaretle). Tek başına tanımlıysa yalnızca Gemini kullanılır |
 | `GEMINI_MODEL` | | Gemini model kimliği (varsayılan `gemini-3.8-flash`) |
+| `GEMINI_THINKING` | | Gemini düşünme seviyesi: `off` / `minimal` / `low` / `medium` / `high` (varsayılan `low`; yüksek seviye daha yavaş) |
 | `AI_PRIMARY` | | `gemini` yazılırsa önce Gemini, sonra EVREN/Anthropic denenir |
 | `ANTHROPIC_BASE_URL` | EVREN için ✓ | `https://evren-llmapi.ssyz.org.tr` (sonunda `/v1` olmadan); Anthropic için boş bırak |
 | `AI_MODEL` | | Model kimliği (varsayılan `claude-opus-5-5`; uyumlu sağlayıcıda `glm-5.3`) |

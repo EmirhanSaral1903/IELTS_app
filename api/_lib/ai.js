@@ -9,7 +9,7 @@
    · ANTHROPIC_BASE_URL Anthropic dışı bir adrese ayarlanırsa (ör. EVREN) "uyumluluk modu": aynı Messages API biçimi,
      AI_MODEL (varsayılan glm-5.3); Anthropic'e özel alanlar gönderilmez, JSON biçimi talimatla istenip yanıttan ayıklanır.
    · GEMINI_API_KEY tanımlıysa Google Gemini yedek sağlayıcıdır: ilk sağlayıcı hata verirse (ör. EVREN "model dolu")
-     aynı istek GEMINI_MODEL (varsayılan gemini-3.8-flash) ile Gemini'ye gider. AI_PRIMARY=gemini ile önce Gemini denenir;
+     aynı istek GEMINI_MODEL (varsayılan gemini-3.8-flash) ile Gemini'ye gider. AI_PRIMARY=gemini ile önce Gemini denenir; GEMINI_THINKING (off | minimal | low | medium | high, varsayılan low);
      yalnızca GEMINI_API_KEY tanımlıysa tek sağlayıcı Gemini olur.
 
    Ortam değişkenleri: ANTHROPIC_API_KEY ve/veya GEMINI_API_KEY (en az biri), ANTHROPIC_BASE_URL, GEMINI_MODEL, AI_PRIMARY, AI_MODEL, VITE_SUPABASE_URL,
@@ -32,6 +32,7 @@ const TIMEOUT_MS = Math.min(280, Math.max(30, Number(process.env.AI_TIMEOUT_SECO
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const GEMINI_BASE = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
+const GEMINI_THINKING = ['off', 'minimal', 'low', 'medium', 'high'].includes(String(process.env.GEMINI_THINKING || '').toLowerCase()) ? String(process.env.GEMINI_THINKING).toLowerCase() : 'low';
 const PRIMARY = String(process.env.AI_PRIMARY || '').toLowerCase();
 const ALLOWED = (process.env.AI_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
@@ -151,55 +152,107 @@ async function callAnthropic(opts, userMessage, budget, hasNext) {
   return { out, model: msg.model || MODEL, provider: PROVIDER };
 }
 
-/* Google Gemini API (generateContent, REST). JSON şeması responseJsonSchema ile zorlanır; cevap yine de extractJson'dan geçer. */
+/* Google Gemini API (streamGenerateContent, SSE). JSON şeması responseJsonSchema ile zorlanır; cevap yine de extractJson'dan geçer.
+   Akış modu: bağlantı ve ilk metin süreleri loglanır; uzun düşünmeyi önlemek için thinkingLevel varsayılan "low"
+   (GEMINI_THINKING; model desteklemezse ayar olmadan bir kez daha denenir). */
 async function callGemini(opts, userMessage, budget) {
   const started = Date.now();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), budget);
-  const url = `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
-  const body = JSON.stringify({
+  const t = { connect: null, first: null, chars: 0 };
+  const url = `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:streamGenerateContent?alt=sse`;
+  let thinking = GEMINI_THINKING !== 'off';
+  const makeBody = () => JSON.stringify({
     systemInstruction: { parts: [{ text: opts.system }] },
     contents: [{ role: 'user', parts: [{ text: userMessage }] }],
-    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: opts.schema, maxOutputTokens: 32768 }
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseJsonSchema: opts.schema,
+      maxOutputTokens: 16384,
+      ...(thinking ? { thinkingConfig: { thinkingLevel: GEMINI_THINKING } } : {})
+    }
   });
-  const log = (extra) => console.log('[ai]', JSON.stringify({ provider: 'Gemini', model: GEMINI_MODEL, total_s: sec(Date.now() - started), ...extra }));
-  let r, data = null;
+  const log = (extra) => console.log('[ai]', JSON.stringify({ provider: 'Gemini', model: GEMINI_MODEL, thinking: thinking ? GEMINI_THINKING : 'off', connect_s: sec(t.connect), first_token_s: sec(t.first), total_s: sec(Date.now() - started), chars: t.chars, ...extra }));
+
+  let r, errBody = null, text = '', finish = null, usage = null, modelVersion = null, blockReason = null, streamErr = null;
+  const handle = (raw) => {
+    if (!raw || raw === '[DONE]') return;
+    let obj; try { obj = JSON.parse(raw); } catch (e) { return; }
+    if (obj.error) { streamErr = obj.error; return; }
+    const cand = obj.candidates?.[0];
+    for (const p of cand?.content?.parts || []) {
+      if (p.thought || typeof p.text !== 'string') continue;
+      if (t.first == null) t.first = Date.now() - started;
+      text += p.text; t.chars += p.text.length;
+    }
+    if (cand?.finishReason) finish = cand.finishReason;
+    if (obj.usageMetadata) usage = obj.usageMetadata;
+    if (obj.modelVersion) modelVersion = obj.modelVersion;
+    if (obj.promptFeedback?.blockReason) blockReason = obj.promptFeedback.blockReason;
+  };
   try {
     for (let attempt = 0; ; attempt++) {
-      r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body, signal: ctrl.signal });
-      data = await r.json().catch(() => null);
-      /* Geçici yoğunlukta bir kez daha dene (süre yetiyorsa) */
-      if ((r.status === 503 || r.status === 500) && attempt < 1 && Date.now() - started < budget - 30000) { await sleep(2000); continue; }
+      r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY }, body: makeBody(), signal: ctrl.signal });
+      if (r.ok) { errBody = null; break; }
+      errBody = await r.json().catch(() => null);
+      const msg = String(errBody?.error?.message || '');
+      /* Model düşünme ayarını desteklemiyorsa ayarsız tekrar dene */
+      if (r.status === 400 && thinking && /think/i.test(msg)) { thinking = false; continue; }
+      /* Geçici yoğunlukta en fazla iki kez daha dene (süre yetiyorsa) */
+      if ((r.status === 503 || r.status === 500) && attempt < 2 && Date.now() - started < budget - 30000) { await sleep(2000); continue; }
       break;
+    }
+    if (r.ok) {
+      t.connect = Date.now() - started;
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim();
+          buf = buf.slice(i + 1);
+          if (line.startsWith('data:')) handle(line.slice(5).trim());
+        }
+      }
+      const rest = buf.trim();
+      if (rest.startsWith('data:')) handle(rest.slice(5).trim());
     }
   } catch (e) {
     clearTimeout(timer);
     log({ error: e?.name || 'Error', message: String(e?.message || e).slice(0, 300) });
-    if (ctrl.signal.aborted) throw new AiFail(504, `Gemini ${Math.round(budget / 1000)} saniyede yanıt vermedi.`);
+    if (ctrl.signal.aborted) {
+      const s = Math.round(budget / 1000);
+      if (t.connect == null) throw new AiFail(504, `Gemini ${s} saniyede yanıt vermedi (bağlantı kurulamadı ya da istek sırada bekledi).`);
+      if (t.first == null) throw new AiFail(504, `Gemini bağlandı ama ${s} saniyede yazmaya başlamadı.`);
+      throw new AiFail(504, `Gemini (${GEMINI_MODEL}) çok yavaş yanıt verdi; ${s} saniyede bitiremedi.`);
+    }
     throw new AiFail(502, `Gemini sunucusuna bağlanılamadı (${String(e?.cause?.code || e?.message || '').slice(0, 80)}).`);
   }
   clearTimeout(timer);
-  const why = String(data?.error?.message || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  const cand = data?.candidates?.[0];
-  log({ status: r.status, finish: cand?.finishReason || null, usage: data?.usageMetadata ? { in: data.usageMetadata.promptTokenCount, out: data.usageMetadata.candidatesTokenCount, thinking: data.usageMetadata.thoughtsTokenCount } : null, ...(why ? { message: why } : {}) });
-  if (!r.ok) {
+  const why = String((errBody || {}).error?.message || streamErr?.message || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  log({ status: r.status, finish, usage: usage ? { in: usage.promptTokenCount, out: usage.candidatesTokenCount, thinking: usage.thoughtsTokenCount } : null, ...(why ? { message: why } : {}) });
+  if (!r.ok || streamErr) {
+    const status = r.ok ? Number(streamErr?.code) || 500 : r.status;
     const tail = why ? ` Servisin mesajı: “${why}”` : '';
-    if ((r.status === 400 && /api[ _]?key/i.test(why)) || r.status === 401) throw new AiFail(503, 'Gemini API anahtarı geçersiz (Vercel’deki GEMINI_API_KEY).');
-    if (r.status === 403) throw new AiFail(503, `Gemini: erişim reddedildi.${tail}`);
-    if (r.status === 404) throw new AiFail(503, `Gemini modeli bulunamadı: ${GEMINI_MODEL}. GEMINI_MODEL ayarını kontrol et.`);
-    if (r.status === 429) throw new AiFail(429, `Gemini kullanım sınırı doldu ya da çok sık istek gönderildi.${tail}`);
-    if (r.status === 503 || r.status === 500) throw new AiFail(502, `Gemini şu an yoğun (${r.status}).${tail}`);
-    throw new AiFail(502, `Gemini hata verdi (${r.status}).${tail}`);
+    if ((status === 400 && /api[ _]?key/i.test(why)) || status === 401) throw new AiFail(503, 'Gemini API anahtarı geçersiz (Vercel’deki GEMINI_API_KEY).');
+    if (status === 403) throw new AiFail(503, `Gemini: erişim reddedildi.${tail}`);
+    if (status === 404) throw new AiFail(503, `Gemini modeli bulunamadı: ${GEMINI_MODEL}. GEMINI_MODEL ayarını kontrol et.`);
+    if (status === 429) throw new AiFail(429, `Gemini kullanım sınırı doldu ya da çok sık istek gönderildi.${tail}`);
+    if (status === 503 || status === 500) throw new AiFail(502, `Gemini şu an yoğun (${status}).${tail}`);
+    throw new AiFail(502, `Gemini hata verdi (${status}).${tail}`);
   }
-  if (!cand) throw new AiFail(422, `Bu metin Gemini tarafından değerlendirilemedi${data?.promptFeedback?.blockReason ? ` (${data.promptFeedback.blockReason})` : ''}.`);
-  if (cand.finishReason === 'MAX_TOKENS') throw new AiFail(502, 'Gemini değerlendirmesi yarıda kesildi.');
-  const text = (cand.content?.parts || []).filter(p => !p.thought && typeof p.text === 'string').map(p => p.text).join('');
+  if (blockReason) throw new AiFail(422, `Bu metin Gemini tarafından değerlendirilemedi (${blockReason}).`);
+  if (finish === 'MAX_TOKENS') throw new AiFail(502, 'Gemini değerlendirmesi yarıda kesildi.');
   const out = extractJson(text);
   if (!out || !opts.validate(out)) {
-    if (cand.finishReason && cand.finishReason !== 'STOP') throw new AiFail(422, `Bu metin Gemini tarafından değerlendirilemedi (${cand.finishReason}).`);
+    if (finish && finish !== 'STOP') throw new AiFail(422, `Bu metin Gemini tarafından değerlendirilemedi (${finish}).`);
     throw new AiFail(502, 'Gemini cevabı okunamadı.');
   }
-  return { out, model: data.modelVersion || GEMINI_MODEL, provider: 'Gemini' };
+  return { out, model: modelVersion || GEMINI_MODEL, provider: 'Gemini' };
 }
 
 /* Sağlayıcı sırası: varsayılan önce Anthropic/uyumlu (EVREN), sonra Gemini. AI_PRIMARY=gemini ile ters çevrilir. */
