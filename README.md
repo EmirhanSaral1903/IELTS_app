@@ -22,7 +22,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 - [İçerik ekleme](#içerik-ekleme)
 - [Vercel'e yayınlama](#vercele-yayınlama)
 - [Bulut senkronizasyonu (Supabase)](#bulut-senkronizasyonu-supabase)
-- [AI Writing puanlaması (Claude)](#ai-writing-puanlaması-claude)
+- [AI Writing puanlaması](#ai-writing-puanlaması)
 
 ---
 
@@ -36,7 +36,7 @@ Grammar, Reading ve Writing'e odaklanır. Sunucu yok, hesap yok, veritabanı yok
 | 📖 **Reading Lab** | Her seviyede 20 metin. IELTS soru tipleri, zamanlayıcı, açıklamalı cevaplar ve band tahmini. |
 | 📝 **Tam Reading denemesi** | Gerçek sınav gibi 3 metin, tek 60 dakikalık sayaç; sonuç resmi tabloyla band'e çevrilir ve deneme grafiğine eklenebilir. |
 | ✍️ **Writing Sınavı** | Bilgisayar tabanlı IELTS arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Task 1 grafikleri, 4 kriterle öz değerlendirme. |
-| ✨ **AI Writing puanı** *(isteğe bağlı)* | Claude metni 4 resmi kritere göre puanlar; hataları düzeltir, kelime önerir, Band 8–9 örnek paragraf yazar. |
+| ✨ **AI Writing puanı** *(isteğe bağlı)* | Yapay zekâ (Claude ya da EVREN gibi uyumlu bir sağlayıcı) metni 4 resmi kritere göre puanlar; hataları düzeltir, kelime önerir, Band 8–9 örnek paragraf yazar. |
 | 🔁 **Hata Defteri** | Grammar ve Reading'de yanlış yaptığın sorular 1 → 3 → 7 → 14 gün arayla yeniden sorulur. |
 | 📅 **Günlük plan** | Her gün kelime tekrarı, 15 grammar sorusu, bir Reading metni ve gerekirse Writing; 🔥 çalışma serisi ve haftalık süre hedefi. |
 | 🗂️ **Kelime Defteri** | Metinlerden seçerek kelime ekleme ve **aralıklı tekrar** (Leitner): bildiğin kartlar 1 → 3 → 7 → 14 → 30 → 60 gün arayla gelir. |
@@ -136,7 +136,7 @@ Terminalde yazan adresi (varsayılan `http://localhost:5173`) tarayıcıda aç.
 - **Seviye filtresi** ve önce yazılmamış soruları getiren **Rastgele** seçim.
 - Gerçek sınavdaki gibi yazım denetimi kapalı; süre bitince otomatik teslim; sayfa yenilense de kaldığın yerden devam.
 - **Sınav sonrası:** kelime sayısı (min 150/250), görev başına süre, 4 resmi kriterle (TA/TR, CC, LR, GRA) öz değerlendirme, kontrol listesi ve Writing bandı.
-- **AI ile puanla** *(bulut hesabıyla giriş gerekir)*: Claude her kriter için band ve gerekçe, güçlü yanlar, en önemli 5 hata (düzeltilmiş hâliyle), kelime yükseltmeleri, Band 8–9 örnek paragraf, süre yorumu ve hedef band için 3 adım verir. *Puanları öz-değerlendirmeye aktar* ile Writing bandına işlenir. Giriş yoksa istem kopyalanıp başka bir AI sohbetine yapıştırılabilir.
+- **AI ile puanla** *(bulut hesabıyla giriş gerekir)*: yapay zekâ her kriter için band ve gerekçe, güçlü yanlar, en önemli 5 hata (düzeltilmiş hâliyle), kelime yükseltmeleri, Band 8–9 örnek paragraf, süre yorumu ve hedef band için 3 adım verir. *Puanları öz-değerlendirmeye aktar* ile Writing bandına işlenir. Giriş yoksa istem kopyalanıp başka bir AI sohbetine yapıştırılabilir.
 
 ### 📱 Uygulama olarak yükleme (PWA) ve çevrimdışı
 - **Android / bilgisayar (Chrome, Edge):** Ayarlar → *Uygulamayı yükle* ya da adres çubuğundaki yükle simgesi.
@@ -190,7 +190,7 @@ JSON yedeği PDF dosyalarının kendisini içermez; başka cihazda PDF'i yeniden
 ```
 ├── index.html
 ├── vercel.json                  SPA yönlendirme, önbellek ve güvenlik başlıkları, fonksiyon süresi
-├── api/score-writing.js         Vercel sunucu fonksiyonu: Writing metnini Claude ile puanlar
+├── api/score-writing.js         Vercel sunucu fonksiyonu: Writing metnini yapay zekâyla puanlar
 ├── supabase/                    schema.sql (tüm kurulum), ai-usage.sql (yalnızca AI kota tablosu)
 ├── public/                      favicon, PWA ikonları, manifest.webmanifest, sw.js (service worker)
 ├── scripts/
@@ -339,26 +339,32 @@ Grafik kurucuları: `line`, `bar`, `pie`, `table`, `proc`. Doğrulayıcı seri u
 - Cihaz daha önce başka bir hesaba bağlıysa veriler karıştırılmaz; giriş yapılan hesabın verisi alınır.
 - Çıkış yaparken "bu cihazdaki veriyi de sil" seçeneği ortak bilgisayarlar içindir.
 
-## AI Writing puanlaması (Claude)
+## AI Writing puanlaması
 
-Writing sınavından sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` fonksiyonuna gönderir; fonksiyon Anthropic API'si üzerinden **Claude Opus 5.5** ile puanlar. API anahtarı yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
+Writing sınavından sonra **AI ile puanla** düğmesi metni sunucudaki `api/score-writing.js` fonksiyonuna gönderir; fonksiyon varsayılan olarak Anthropic API'si üzerinden **Claude Opus 5.5** ile, `ANTHROPIC_BASE_URL` ayarlanırsa Anthropic Messages API'siyle uyumlu başka bir sağlayıcıyla (ör. **EVREN**, model `glm-5.3`) puanlar. API anahtarı yalnızca Vercel'de durur, tarayıcıya hiç gelmez.
 
 **Kimler kullanabilir?** Yalnızca bulut hesabıyla giriş yapmış kullanıcılar (Supabase oturumu sunucuda doğrulanır). Kullanıcı başına günlük sınır vardır; istenirse yalnızca belirli e-postalara açılır. Soru metni istemciden alınmaz, uygulamanın kendi soru bankasından okunur.
 
 ### Kurulum
 1. **Supabase → SQL Editor:** `supabase/ai-usage.sql` dosyasının içeriğini yapıştır → **Run** (günlük kullanım sayacı tablosu ve fonksiyonu).
-2. **Anthropic API anahtarı:** [console.anthropic.com](https://console.anthropic.com) → *API Keys* → *Create Key*. Hesaba kredi (ödeme yöntemi) eklenmiş olmalı.
+2. **API anahtarı** — iki seçenek:
+   - **Anthropic:** [console.anthropic.com](https://console.anthropic.com) → *API Keys* → *Create Key*. Hesaba kredi eklenmiş olmalı.
+   - **EVREN** (uyumlu sağlayıcı): *API Anahtarları* → yeni anahtar (`evren_llm_…`). Önce kullanım şartlarını bir kez onayla (yoksa istekler `403 terms_not_accepted` döner).
 3. **Vercel → Settings → Environment Variables** (Production):
 
 | Değişken | Zorunlu | Değer |
 |---|:---:|---|
-| `ANTHROPIC_API_KEY` | ✓ | `sk-ant-…` anahtarı (**Sensitive** işaretle) |
+| `ANTHROPIC_API_KEY` | ✓ | `sk-ant-…` ya da `evren_llm_…` anahtarı (**Sensitive** işaretle) |
+| `ANTHROPIC_BASE_URL` | EVREN için ✓ | `https://evren-llmapi.ssyz.org.tr` (sonunda `/v1` olmadan); Anthropic için boş bırak |
+| `AI_MODEL` | | Model kimliği (varsayılan `claude-opus-5-5`; uyumlu sağlayıcıda `glm-5.3`) |
 | `AI_DAILY_LIMIT` | | Kullanıcı başına günlük puanlama sayısı (varsayılan 10) |
 | `AI_ALLOWED_EMAILS` | | Virgülle ayrılmış e-postalar; boşsa giriş yapan herkes kullanabilir |
-| `AI_EFFORT` | | `low` / `medium` / `high` (varsayılan `high`; düşük = daha ucuz ve hızlı) |
+| `AI_EFFORT` | | `low` / `medium` / `high` (varsayılan `high`; yalnızca Anthropic) |
 
 4. **Deployments → Redeploy.** `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` zaten tanımlıysa fonksiyon onları da kullanır.
 
-**Maliyet:** puanlama başına yaklaşık 0,05–0,20 $ (iki metinli tam sınavda daha fazla; `AI_EFFORT=medium` ile düşer). Fatura Anthropic hesabına gelir; günlük sınır ve `AI_ALLOWED_EMAILS` beklenmedik kullanımı önler. Ret durumunda istek sunucu tarafında otomatik olarak yedek modele yönlendirilir (`fallbacks`).
+**Maliyet (Anthropic):** puanlama başına yaklaşık 0,05–0,20 $ (iki metinli tam sınavda daha fazla; `AI_EFFORT=medium` ile düşer). Fatura Anthropic hesabına gelir; günlük sınır ve `AI_ALLOWED_EMAILS` beklenmedik kullanımı önler. Ret durumunda istek sunucu tarafında otomatik olarak yedek modele yönlendirilir (`fallbacks`).
+
+**EVREN / uyumlu sağlayıcı:** puanlama başına yaklaşık 5–12 bin token harcanır (günlük 25 milyonluk kotanın çok küçük bir kısmı). Bu modda JSON şema zorlaması, düşünme ayarı ve yedek model gönderilmez; çıktı biçimi talimatla istenir ve sunucu yanıttaki JSON'u ayıklar. Puan kalitesi seçilen modele bağlıdır. Metinler o sağlayıcının sunucularından geçer.
 
 Yerelde `npm run dev` bu fonksiyonu çalıştırmaz; AI puanlaması yalnızca Vercel'de (veya `vercel dev` ile) çalışır.

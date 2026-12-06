@@ -527,7 +527,7 @@ export const WritingLab = ({ data, update, toast, wsub, setWsub }) => {
 
   return (
     <div className="space-y-4">
-      <div><H2>IELTS Writing Sınav Simülatörü</H2><p className="text-mute max-w-[85ch]">Bilgisayar tabanlı (computer-delivered) IELTS Academic Writing arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Part 1 ↔ Part 2 geçişi, Task 1’de gerçek grafikler. Sınav sonunda metnini AI’ya (Claude) puanlatabilir ya da 4 resmi kriterle kendin değerlendirebilirsin.</p></div>
+      <div><H2>IELTS Writing Sınav Simülatörü</H2><p className="text-mute max-w-[85ch]">Bilgisayar tabanlı (computer-delivered) IELTS Academic Writing arayüzü: bölünmüş ekran, tek 60 dakikalık sayaç, Part 1 ↔ Part 2 geçişi, Task 1’de gerçek grafikler. Sınav sonunda metnini yapay zekâya puanlatabilir ya da 4 resmi kriterle kendin değerlendirebilirsin.</p></div>
       <SubTabs tabs={tabs} value={tab} onChange={setWsub} />
       {tab === 'exam' && (
         wip?.status === 'running' ? (

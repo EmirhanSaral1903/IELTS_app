@@ -1,4 +1,8 @@
-/* api/score-writing.js — Vercel sunucu fonksiyonu: IELTS Writing metinlerini Claude ile puanlar.
+/* api/score-writing.js — Vercel sunucu fonksiyonu: IELTS Writing metinlerini yapay zekâyla puanlar.
+   Varsayılan: Anthropic API'si (Claude). ANTHROPIC_BASE_URL başka bir adrese (ör. EVREN:
+   https://evren-llmapi.ssyz.org.tr) ayarlanırsa "uyumluluk modu" açılır: aynı Messages API biçimiyle
+   o sağlayıcının modeli (AI_MODEL, ör. glm-5.3) kullanılır; Anthropic'e özel özellikler
+   (yedek model, JSON şema zorlaması, düşünme/effort ayarı) gönderilmez, JSON biçimi talimatla istenir.
 
    Güvenlik:
    · ANTHROPIC_API_KEY yalnızca sunucuda (Vercel ortam değişkeni) durur; tarayıcıya hiç gitmez.
@@ -9,15 +13,21 @@
    · Soru metni istemciden alınmaz; soru kimliğiyle uygulamanın kendi soru bankasından okunur.
 
    Ortam değişkenleri (Vercel → Settings → Environment Variables):
-     ANTHROPIC_API_KEY   zorunlu
+     ANTHROPIC_API_KEY   zorunlu (Anthropic anahtarı ya da uyumlu sağlayıcının anahtarı, ör. evren_llm_…)
+     ANTHROPIC_BASE_URL  isteğe bağlı; uyumlu sağlayıcının temel adresi (sonunda /v1 olmadan)
+     AI_MODEL            isteğe bağlı; model kimliği (varsayılan: claude-opus-5-5, uyumluluk modunda glm-5.3)
      VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY   (bulut eşitlemesi için zaten tanımlı)
      AI_DAILY_LIMIT      isteğe bağlı, kullanıcı başına günlük puanlama sayısı (varsayılan 10)
      AI_ALLOWED_EMAILS   isteğe bağlı, virgülle ayrılmış e-posta listesi
-     AI_EFFORT           isteğe bağlı: low | medium | high (varsayılan high) */
+     AI_EFFORT           isteğe bağlı: low | medium | high (varsayılan high; yalnızca Anthropic) */
 import Anthropic from '@anthropic-ai/sdk';
 import { TASK1, TASK2, CRITERIA, chartToText, taskBand, writingBand } from '../src/data/writing.js';
 
-const MODEL = 'claude-opus-5-5';
+const BASE_URL = process.env.ANTHROPIC_BASE_URL || '';
+const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch (e) { return ''; } };
+const COMPAT = !!BASE_URL && !/(^|\.)anthropic\.com$/.test(hostOf(BASE_URL));   // Anthropic dışı, Messages API uyumlu sağlayıcı
+const MODEL = process.env.AI_MODEL || (COMPAT ? 'glm-5.3' : 'claude-opus-5-5');
+const PROVIDER = COMPAT ? (() => { try { return new URL(BASE_URL).hostname; } catch (e) { return 'uyumlu sağlayıcı'; } })() : 'Anthropic';
 const MIN_WORDS = { 1: 150, 2: 250 };
 const MAX_CHARS = 8000;
 const T1_BY_ID = Object.fromEntries(TASK1.map(t => [t.id, t]));
@@ -84,6 +94,25 @@ Rules:
 - overall_comment: 3–4 sentences on the overall performance. time_comment: one or two sentences on time management, based on the times given. next_steps: exactly 3 concrete actions that would move the candidate towards the target band.
 - Write all explanations, comments, strengths, overall_comment, time_comment and next_steps in Turkish. Keep quotations, corrections, upgrades and model_paragraph in English.
 - If a response is empty, give 0 for its criteria and say so in the comments.`;
+
+/* Uyumluluk modunda JSON şema zorlaması olmadığı için biçim talimatla istenir */
+const JSON_INSTRUCTIONS = `
+
+OUTPUT FORMAT — this is mandatory:
+Return ONLY one JSON object, with no markdown code fences and no text before or after it, matching this JSON Schema exactly:
+${JSON.stringify(SCHEMA)}
+"task" is 1 or 2. Each task object must contain all four of its criteria: Task 1 → TA, CC, LR, GRA; Task 2 → TR, CC, LR, GRA. "band" values are whole numbers from 0 to 9.`;
+
+/* Modelin metninden JSON nesnesini çıkar (kod bloğu ya da öncesinde/sonrasında yazı olsa da) */
+const extractJson = (text) => {
+  const t = String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  try { return JSON.parse(t); } catch (e) { /* aşağıda dene */ }
+  const fenced = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) { try { return JSON.parse(fenced[1]); } catch (e) { /* aşağıda dene */ } }
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { /* olmadı */ } }
+  return null;
+};
 
 const buildUserMessage = (tasks, targetBand, overtime) => {
   const parts = tasks.map(t => {
@@ -201,31 +230,42 @@ export default async function handler(req, res) {
   if (used > DAILY_LIMIT) return send(res, 429, { error: `Bugünkü AI puanlama hakkın doldu (${DAILY_LIMIT}/gün). Yarın tekrar deneyebilirsin.`, used: DAILY_LIMIT, limit: DAILY_LIMIT });
 
   /* 4) Claude ile puanlama */
-  const client = new Anthropic();
+  /* ANTHROPIC_API_KEY ve (varsa) ANTHROPIC_BASE_URL ortamdan okunur. Uyumlu sağlayıcılar (ör. EVREN) anahtarı
+     X-API-Key başlığında da bekleyebildiği için uyumluluk modunda ayrıca bu başlık eklenir. */
+  const client = new Anthropic(COMPAT ? { defaultHeaders: { 'X-API-Key': process.env.ANTHROPIC_API_KEY } } : {});
+  const userMessage = buildUserMessage(input.tasks, input.targetBand, input.overtime);
   try {
-    const stream = client.beta.messages.stream({
-      model: MODEL,
-      max_tokens: 32000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      thinking: { type: 'adaptive' },
-      output_config: { effort: EFFORT, format: { type: 'json_schema', schema: SCHEMA } },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: buildUserMessage(input.tasks, input.targetBand, input.overtime) }]
-    });
+    const stream = COMPAT
+      ? client.messages.stream({
+          model: MODEL,
+          max_tokens: 16000,
+          system: SYSTEM + JSON_INSTRUCTIONS,
+          messages: [{ role: 'user', content: userMessage }]
+        })
+      : client.beta.messages.stream({
+          model: MODEL,
+          max_tokens: 32000,
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+          thinking: { type: 'adaptive' },
+          output_config: { effort: EFFORT, format: { type: 'json_schema', schema: SCHEMA } },
+          system: SYSTEM,
+          messages: [{ role: 'user', content: userMessage }]
+        });
     const msg = await stream.finalMessage();
     if (msg.stop_reason === 'refusal') return send(res, 422, { error: 'Bu metin otomatik olarak değerlendirilemedi. Öz-değerlendirmeyi kullanabilirsin.' });
     if (msg.stop_reason === 'max_tokens') return send(res, 502, { error: 'Değerlendirme yarıda kesildi; tekrar dene.' });
     const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
-    let out;
-    try { out = JSON.parse(text); } catch (e) { return send(res, 502, { error: 'Değerlendirme okunamadı; tekrar dene.' }); }
-    return send(res, 200, { result: normalize(out, input.tasks), model: msg.model, used, limit: DAILY_LIMIT });
+    const out = COMPAT ? extractJson(text) : (() => { try { return JSON.parse(text); } catch (e) { return null; } })();
+    if (!out || !Array.isArray(out.tasks)) return send(res, 502, { error: 'Değerlendirme okunamadı; tekrar dene.' });
+    return send(res, 200, { result: normalize(out, input.tasks), model: msg.model || MODEL, provider: PROVIDER, used, limit: DAILY_LIMIT });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return send(res, 503, { error: 'Sunucudaki Anthropic API anahtarı geçersiz.' });
-    if (e instanceof Anthropic.PermissionDeniedError) return send(res, 503, { error: 'Anthropic hesabında bu modele erişim yok.' });
+    if (e instanceof Anthropic.AuthenticationError) return send(res, 503, { error: `Sunucudaki API anahtarı geçersiz (${PROVIDER}).` });
+    if (e instanceof Anthropic.PermissionDeniedError) return send(res, 503, { error: COMPAT ? `${PROVIDER}: erişim reddedildi. Kullanım şartlarını onayladığından ve anahtarın bu modele (${MODEL}) izinli olduğundan emin ol.` : 'Anthropic hesabında bu modele erişim yok.' });
+    if (e instanceof Anthropic.NotFoundError) return send(res, 503, { error: `Model bulunamadı: ${MODEL}. AI_MODEL ayarını kontrol et.` });
     if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'AI servisi şu an yoğun; bir dakika sonra tekrar dene.' });
     if (e instanceof Anthropic.BadRequestError) return send(res, 502, { error: `AI isteği reddedildi: ${e.message}` });
-    if (e instanceof Anthropic.APIError) return send(res, 502, { error: `AI servisi hata verdi (${e.status ?? 'bağlantı'}). Tekrar dene.` });
+    if (e instanceof Anthropic.APIError) return send(res, 502, { error: e.status === 503 ? 'AI servisi şu an dolu; birkaç dakika sonra tekrar dene.' : `AI servisi hata verdi (${e.status ?? 'bağlantı'}). Tekrar dene.` });
     return send(res, 500, { error: 'Beklenmeyen bir hata oluştu.' });
   }
 }

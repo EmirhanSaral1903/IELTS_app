@@ -1,4 +1,4 @@
-/* AiFeedback.jsx — Writing sınavını sunucudaki /api/score-writing fonksiyonuyla (Claude) puanlatır
+/* AiFeedback.jsx — Writing sınavını sunucudaki /api/score-writing fonksiyonuyla (Claude ya da uyumlu bir model) puanlatır
    ve sonucu sınav kaydına (exam.ai) yazar. Puanlama yalnızca bulut hesabıyla giriş yapılınca çalışır;
    API anahtarı tarayıcıya hiç gelmez. */
 import React, { useState } from 'react';
@@ -75,7 +75,7 @@ export const AiFeedback = ({ exam, update, toast, targetBand, onCopyPrompt }) =>
     setBusy(true); setErr('');
     try {
       const body = await requestAiScore(exam, targetBand);
-      update(d => ({ ...d, writingExams: d.writingExams.map(e => e.id === exam.id ? { ...e, ai: { ...body.result, at: Date.now(), model: body.model } } : e) }));
+      update(d => ({ ...d, writingExams: d.writingExams.map(e => e.id === exam.id ? { ...e, ai: { ...body.result, at: Date.now(), model: body.model, provider: body.provider } } : e) }));
       toast(`AI puanlaması hazır · bugün ${body.used}/${body.limit}`);
     } catch (e) {
       setErr(e.message || String(e));
@@ -101,7 +101,7 @@ export const AiFeedback = ({ exam, update, toast, targetBand, onCopyPrompt }) =>
         <div className="w-11 h-11 rounded-xl bg-hl flex items-center justify-center shrink-0"><Ic n="Sparkles" size={22} /></div>
         <div className="flex-1 min-w-[200px]">
           <h3 className="font-display font-extrabold text-[22px] leading-tight">AI değerlendirmesi</h3>
-          <p className="text-[14px] text-mute">{ai ? `${new Date(ai.at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · resmi 4 kritere göre tahmini puan` : 'Claude, metnini resmi band tanımlarına göre puanlar; hatalarını ve daha iyi ifadeleri gösterir. Yaklaşık 30–90 saniye sürer.'}</p>
+          <p className="text-[14px] text-mute">{ai ? `${new Date(ai.at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · resmi 4 kritere göre tahmini puan${ai.model ? ` · ${ai.model}` : ''}` : 'Yapay zekâ metnini resmi band tanımlarına göre puanlar; hatalarını ve daha iyi ifadeleri gösterir. Yaklaşık 30–90 saniye sürer.'}</p>
         </div>
         {ai && <div className="text-right"><div className="text-[12px] text-mute font-semibold">AI Writing bandı</div><div className="font-display font-extrabold text-[40px] leading-none text-accent">{fmtBand(ai.band)}</div></div>}
       </div>
