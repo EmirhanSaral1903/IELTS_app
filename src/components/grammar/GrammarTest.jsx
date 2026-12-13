@@ -204,8 +204,9 @@ export const QuizRunner = ({ quiz, setQuiz, update, startQuiz, openTopic, goStat
         {rec && (
           <div className={`mt-5 rounded-xl p-4 ${rec.ok ? 'bg-oksoft' : 'bg-badsoft'}`}>
             <div className="flex items-center gap-2 font-display font-extrabold text-[22px]"><Ic n={rec.ok ? 'CheckCircle2' : 'XCircle'} className={rec.ok ? 'text-ok' : 'text-bad'} />{rec.ok ? 'Doğru!' : 'Yanlış'}</div>
-            {!rec.ok && <div className="mt-1">Doğru cevap: <b>{correctText(q)}</b>{q.type === 'gap' && q.answer.includes('|') && <span className="text-mute"> (kabul edilenler: {q.answer.split('|').join(', ')})</span>}</div>}
-            {q.explanation && <div className="mt-1">{q.explanation}</div>}
+            {!rec.ok && <div className="mt-1">Senin cevabın: <s className="opacity-80">{answerLabel(q, rec.given)}</s></div>}
+            {!rec.ok && <div className="mt-0.5">Doğru cevap: <b>{correctText(q)}</b>{q.type === 'gap' && q.answer.includes('|') && <span className="text-mute"> (kabul edilenler: {q.answer.split('|').join(', ')})</span>}</div>}
+            {q.explanation && <div className="mt-3 pt-3 border-t border-line leading-relaxed"><b className="mr-1">Neden?</b>{q.explanation}</div>}
           </div>
         )}
 

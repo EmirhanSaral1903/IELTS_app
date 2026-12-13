@@ -115,6 +115,8 @@ export {
   User,
   UserCircle,
   Volume2,
+  X,
+  XCircle,
   Zap,
   ZoomIn,
   ZoomOut

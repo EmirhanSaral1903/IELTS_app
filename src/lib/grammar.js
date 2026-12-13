@@ -18,6 +18,7 @@ import { RICH_B1 } from '../data/grammar/rich/b1.js';
 import { RICH_B2 } from '../data/grammar/rich/b2.js';
 import { RICH_C1 } from '../data/grammar/rich/c1.js';
 import { RICH_C2 } from '../data/grammar/rich/c2.js';
+import { WHY } from '../data/grammar/why/index.js';
 import { addMistake } from './srs.js';
 
 /* Zengin anlatım katmanı (lg, wn, f, x, c, mx) konu id'sine göre temel konuya eklenir */
@@ -33,8 +34,8 @@ export const TOPIC_BY_ID = Object.fromEntries(GRAMMAR_TOPICS.map(t => [t.id, t])
 
 const normalizeQuestion = (topic, raw, i) => {
   const base = { id: `${topic.id}#${i}`, topicId: topic.id, topicTitle: topic.t, level: topic.level };
-  if (Array.isArray(raw[1])) return { ...base, type: 'mcq', prompt: raw[0], options: raw[1], answer: raw[2], explanation: raw[3] || '' };
-  return { ...base, type: 'gap', prompt: raw[0], answer: String(raw[1]), explanation: raw[2] || '' };
+  if (Array.isArray(raw[1])) return { ...base, type: 'mcq', prompt: raw[0], options: raw[1], answer: raw[2], explanation: WHY[base.id] || raw[3] || '' };
+  return { ...base, type: 'gap', prompt: raw[0], answer: String(raw[1]), explanation: WHY[base.id] || raw[2] || '' };
 };
 export const GRAMMAR_QUESTIONS = GRAMMAR_TOPICS.flatMap(t => (t.qs || []).map((q, i) => normalizeQuestion(t, q, i)));
 export const QUESTION_BY_ID = Object.fromEntries(GRAMMAR_QUESTIONS.map(q => [q.id, q]));

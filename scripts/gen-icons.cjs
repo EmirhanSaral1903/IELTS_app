@@ -18,7 +18,9 @@ for (const f of files) {
   for (const m of src.matchAll(/(?:n=|icon:\s*|n:\s*|icon=)["']([A-Z][A-Za-z0-9]+)["']/g)) {
     if (lucide[m[1]]) found.add(m[1]); else missing.add(`${m[1]} (${path.relative(root, f)})`);
   }
-  for (const m of src.matchAll(/["']([A-Z][a-z]+(?:[A-Z0-9][a-z0-9]*)+|[A-Z][a-z]{2,})["']/g)) {
+  /* Dinamik kullanımlar (n={ok ? 'Check' : 'X'}) için: tırnaklı her PascalCase ad; "X", "XCircle" gibi
+     büyük harfle devam eden adlar da dahil */
+  for (const m of src.matchAll(/["']([A-Z][A-Za-z0-9]*)["']/g)) {
     if (lucide[m[1]] && typeof lucide[m[1]] === 'object') found.add(m[1]);
   }
 }
